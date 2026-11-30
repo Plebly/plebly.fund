@@ -324,9 +324,11 @@ export async function renderPropose(ctx: ShellContext): Promise<void> {
   let claimModeDefault = "proposer_select";
   let claimWindowPresets = [3, 7, 14, 30, 90];
   let claimWindowDefault = 7;
+  let listingFee = true;
   if (!isEdit) {
     try {
       const params = await fetchClaimParams();
+      if (params.listing_fee_enabled === false) listingFee = false;
       if (params.claim_mode_default === "first_bonded") {
         claimModeDefault = "first_bonded";
       }
@@ -356,7 +358,9 @@ export async function renderPropose(ctx: ShellContext): Promise<void> {
 
   const reviewLede = isEdit
     ? "Confirm the amend, then save. Lifecycle fields stay intact."
-    : `Confirm the draft, then pay the ${feeLabel} submission fee on ${networkLabel}.`;
+    : listingFee
+      ? `Confirm the draft, then pay the ${feeLabel} submission fee on ${networkLabel}.`
+      : "Confirm the draft, then list it.";
   const savedDraft = !isEdit && !isBridge ? loadProposeDraft() : null;
 
   app.innerHTML = ctx.shell(`
@@ -382,7 +386,7 @@ export async function renderPropose(ctx: ShellContext): Promise<void> {
                     : "";
                 })()
               }</p>
-              <p class="hint">Finish Deliverable / Verification / Out of scope, then pay the fee. The draft PR is updated in place.</p>
+              <p class="hint">Finish Deliverable / Verification / Out of scope${listingFee ? ", then pay the fee" : ""}. The draft PR is updated in place.</p>
             </div>`
             : isEdit
             ? `<div class="edit-banner" role="status">
@@ -392,11 +396,15 @@ export async function renderPropose(ctx: ShellContext): Promise<void> {
                   <a href="${proposalHref(prefill!.path, prefill!.id)}">← Back to project</a>
                 </p>
               </div>`
-            : `<p class="lede">Fee: ${escapeHtml(feeLabel)} on ${escapeHtml(networkLabel)}.${
-                isSignet()
-                  ? ` Signet test coins — ${signetFaucetLinksHtml({ className: "signet-faucet-links" })}.`
+            : `${
+                listingFee
+                  ? `<p class="lede">Fee: ${escapeHtml(feeLabel)} on ${escapeHtml(networkLabel)}.${
+                      isSignet()
+                        ? ` Signet test coins — ${signetFaucetLinksHtml({ className: "signet-faucet-links" })}.`
+                        : ""
+                    }</p>`
                   : ""
-              }</p>${
+              }${
                 directBuilder
                   ? `<p class="lede">New listings pay the builder.</p>`
                   : ""
@@ -639,7 +647,7 @@ export async function renderPropose(ctx: ShellContext): Promise<void> {
         <section class="propose-wizard-panel" data-wizard-step="review" hidden aria-labelledby="propose-wizard-step-title">
           <div id="propose-review-host"></div>
           ${
-            isEdit
+            isEdit || !listingFee
               ? ""
               : `<fieldset class="form-block propose-fee-block">
             <legend>Submission fee</legend>
@@ -666,9 +674,8 @@ export async function renderPropose(ctx: ShellContext): Promise<void> {
     </section>
   `);
 
-  let feePay: FeePayBinding | null = isEdit
-    ? null
-    : await bindFeePay(document, "propose-fee");
+  let feePay: FeePayBinding | null =
+    isEdit || !listingFee ? null : await bindFeePay(document, "propose-fee");
 
   const mountProposeFee = async () => {
     if (isEdit) return;
@@ -1183,7 +1190,7 @@ export async function renderPropose(ctx: ShellContext): Promise<void> {
 
     if (next === "review") {
       refreshReviewSummary();
-      void mountProposeFee();
+      if (listingFee) void mountProposeFee();
     }
     clearProposeFieldErrors(form);
     showWizardMsg("");
@@ -1801,7 +1808,9 @@ export async function renderPropose(ctx: ShellContext): Promise<void> {
     };
 
     if (!isEdit) {
-      const feeTxid = feePay?.getTxid() || "";
+      let feeTxid = "";
+      if (listingFee) {
+      feeTxid = feePay?.getTxid() || "";
       if (!/^[0-9a-fA-F]{64}$/.test(feeTxid)) {
         feePay?.setStep("txid");
         const txidInput = document.getElementById(
@@ -1821,6 +1830,7 @@ export async function renderPropose(ctx: ShellContext): Promise<void> {
           );
         }
         return;
+      }
       }
       const tosAck = (
         document.getElementById("propose-tos-ack") as HTMLInputElement | null
@@ -1893,7 +1903,7 @@ export async function renderPropose(ctx: ShellContext): Promise<void> {
             submitProposal({
               ...author,
               tos_ack: true,
-              submission_fee_txid: feeTxid,
+              ...(listingFee ? { submission_fee_txid: feeTxid } : {}),
               source_issue: bridgeSource,
               ...(directBuilder && proposal_type === "direct"
                 ? {
@@ -1914,24 +1924,11 @@ export async function renderPropose(ctx: ShellContext): Promise<void> {
         if (!result) return;
         if (!isEdit) clearProposeDraft();
         clearListedProposalsCache();
-        const listedId = result.id || result.proposal_id;
-        const listedPath =
-          result.path ||
-          (listedId ? `proposals/listed/${listedId}.md` : "");
         showProposeSuccess({
-          title: proposal_type === "direct" ? "Campaign listed" : "Bounty listed",
-          body:
-            proposal_type === "direct"
-              ? directBuilder
-                ? "Your campaign is live. Donors pay the address you gave."
-                : "Your campaign is live. Open the page to receive donations."
-              : directBuilder
-                ? "Your bounty is live. A pay-to address opens when a builder is awarded. Donors pay that builder."
-                : "Your bounty is live. Open the project page to donate to escrow.",
-          backHref: listedPath
-            ? proposalHref(listedPath, listedId)
-            : projectsHref(),
-          backLabel: listedPath ? "Open project" : "Browse projects",
+          title: "Submitted for review",
+          body: "A reviewer posts the listing. It stays off the public catalog until then.",
+          backHref: projectsHref(),
+          backLabel: "Browse projects",
         });
       } catch (err) {
         showWizardMsg((err as Error).message, "error");

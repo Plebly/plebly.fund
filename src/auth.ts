@@ -875,7 +875,7 @@ export type ProposalAuthorInput = {
 
 export type SubmitProposalInput = ProposalAuthorInput & {
   tos_ack?: boolean;
-  submission_fee_txid: string;
+  submission_fee_txid?: string;
   /** On-chain receive address for a direct campaign when the route is direct-builder. */
   pay_to_address?: string;
   /** Compact P2WPKH signature over the pay-to message. */

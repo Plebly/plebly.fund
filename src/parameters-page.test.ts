@@ -74,11 +74,17 @@ describe("renderParameters", () => {
         keyholder_fee_percent: 2,
         keyholders: [{ github: "alice", xpub: "tpub", fingerprint: "aa", signing_count: 1 }],
         funding_route: "direct-builder",
+        listing_fee_enabled: false,
+        submission_fee_sats: 10000,
       }),
     );
     await renderParameters(shell);
     const v = values();
-    expect(v.map((x) => x.dt)).toEqual(["Funding route for new listings"]);
+    expect(v.map((x) => x.dt)).toEqual([
+      "Funding route for new listings",
+      "Listing fee",
+    ]);
+    expect(v[1]!.value).toBe("Off");
     expect(v[0]!.value).toBe("Pay the builder");
     expect(app().textContent).toContain("New listings pay the builder");
     expect(app().querySelector(".about-keyholders-table")).toBeNull();

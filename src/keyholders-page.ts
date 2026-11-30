@@ -1296,7 +1296,7 @@ export function keyholderRosterHtml(rows: RosterSeat[], selfId: string): string 
         <ul class="declined-list">${seats.map((s) => rosterSeatRow(s, selfId))}</ul>`
       : "";
   return html`<p class="builder-msg" id="kh-roster-msg" hidden role="status" aria-live="polite"></p>
-    <p class="muted">Revoke removes someone from this desk after two keyholders confirm. It does not change the Sparrow descriptor. <a href="${href("/reviewers", "?tab=keyholders")}">Seat a replacement</a>.</p>
+    <p class="muted">Revoke removes someone from this desk after two keyholders confirm. The Sparrow descriptor is updated in the keyholder ceremony.</p>
     ${group("Waiting to sit", waiting)}
     ${group("Sitting", sitting)}`.value;
 }
@@ -1316,7 +1316,8 @@ export async function renderKeyholders(
 ): Promise<void> {
   const app = document.querySelector<HTMLDivElement>("#app")!;
   const rerender = () => void renderKeyholders(shell, user);
-  if ((await loadFundingRoute()) !== "multisig") {
+  const escrowOn = (await loadFundingRoute()) === "multisig";
+  if (!escrowOn) {
     let active = false;
     if (user) {
       const meRes = await authFetch(`${api()}/keyholders/me`).catch(() => null);
@@ -1387,7 +1388,7 @@ export async function renderKeyholders(
       <header class="declined-head">
         <p class="eyebrow">Keyholders · Ops</p>
         <h1>Keyholders</h1>
-        <p class="lede">${keyholderOnboardLede("active")}</p>
+        <p class="lede">${escrowOn ? keyholderOnboardLede("active") : "New listings pay the builder. This desk signs releases for listings that already have an escrow."}</p>
         <p class="kh-seat">Seated as @${kh.github}${
           kh.fingerprint
             ? html` · <code class="mono">${kh.fingerprint}</code>`
@@ -2638,7 +2639,7 @@ export async function renderKeyholders(
     if (copy) {
       copy.textContent = confirming
         ? "A second confirmation removes them from this desk. The Sparrow descriptor stays as it is."
-        : "This removes them from the keyholder desk after a second keyholder confirms. It does not change the Sparrow descriptor or coins already in escrow.";
+        : "This removes them from the keyholder desk after a second keyholder confirms. The Sparrow descriptor is updated in the keyholder ceremony.";
     }
     if (reason) {
       reason.hidden = confirming;
@@ -2697,7 +2698,7 @@ export async function renderKeyholders(
       return;
     }
     rosterNote = body.keyholder?.status === "revoked"
-      ? html`@${seat.github} revoked from the desk. The Sparrow descriptor is unchanged. <a href="${href("/reviewers", "?tab=keyholders")}">Seat a replacement</a>.`.value
+      ? html`@${seat.github} revoked from the desk. The Sparrow descriptor is updated in the keyholder ceremony.`.value
       : html`Revoke of @${seat.github} attested. A second keyholder must confirm.`.value;
     closeRevoke();
     void loadRoster();

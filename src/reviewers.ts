@@ -64,6 +64,7 @@ export type ReviewerPublic = {
 export type ReviewerMe = {
   active: boolean;
   funder_eligible?: boolean;
+  can_post_listings?: boolean;
   removal_min_sats?: number;
   reviewer: ReviewerPublic | null;
 };
@@ -123,6 +124,43 @@ export async function fetchReviewerRoster(): Promise<ReviewerRoster | null> {
   const res = await fetch(`${API()}/reviewers`);
   if (!res.ok) return null;
   return (await res.json()) as ReviewerRoster;
+}
+
+export type ListingDraftView = {
+  id: string;
+  path: string;
+  title: string;
+  proposal_type: string;
+  proposer: string;
+  created_at: string;
+};
+
+export async function fetchListingDrafts(): Promise<ListingDraftView[]> {
+  if (!WORKERS_API) return [];
+  const res = await authFetch(`${API()}/reviewers/drafts`);
+  if (!res.ok) return [];
+  const data = (await res.json()) as { drafts?: ListingDraftView[] };
+  return data.drafts || [];
+}
+
+export async function postListingDraft(id: string): Promise<void> {
+  const res = await authFetchWithTos(
+    `${API()}/reviewers/drafts/${encodeURIComponent(id)}/post`,
+    { method: "POST", credentials: "include", headers: authHeaders() },
+  );
+  const data = (await res.json().catch(() => ({}))) as { error?: string };
+  if (res.status === 401) throw new Error("login_required");
+  if (!res.ok) throw new Error(data.error || `Post failed (${res.status})`);
+}
+
+export async function declineListingDraft(id: string): Promise<void> {
+  const res = await authFetchWithTos(
+    `${API()}/reviewers/drafts/${encodeURIComponent(id)}/decline`,
+    { method: "POST", credentials: "include", headers: authHeaders() },
+  );
+  const data = (await res.json().catch(() => ({}))) as { error?: string };
+  if (res.status === 401) throw new Error("login_required");
+  if (!res.ok) throw new Error(data.error || `Decline failed (${res.status})`);
 }
 
 export async function fetchOpenReviewDecisions(): Promise<ReviewDecisionView[]> {

@@ -29,7 +29,10 @@ import {
   AI_REVIEWER_USERNAME,
   decisionKindLabel,
   fetchOpenRemovalBallots,
+  declineListingDraft,
+  fetchListingDrafts,
   fetchOpenReviewDecisions,
+  postListingDraft,
   fetchReviewerMe,
   fetchReviewerRoster,
   openRemovalBallot,
@@ -40,6 +43,7 @@ import {
   type ReviewDecisionView,
   type ReviewerMe,
   type ReviewerPublic,
+  type ListingDraftView,
   type ReviewerRoster,
   type OfficialAiReviewer,
 } from "./reviewers";
@@ -64,6 +68,7 @@ export type GovernanceShell = (inner: string) => string;
 
 type GovTab =
   | "roster"
+  | "listings"
   | "decisions"
   | "removals"
   | "roles"
@@ -72,6 +77,7 @@ type GovTab =
 
 const GOV_TABS: GovTab[] = [
   "roster",
+  "listings",
   "decisions",
   "removals",
   "roles",
@@ -85,7 +91,7 @@ function initialGovTab(): GovTab {
   if (q && GOV_TABS.includes(q)) return q;
   const hash = location.hash.replace(/^#/, "");
   if (hash === "ops-roles") return "roles";
-  if (hash === "roster" || hash === "decisions" || hash === "removals" || hash === "reports" || hash === "keyholders") {
+  if (hash === "roster" || hash === "listings" || hash === "decisions" || hash === "removals" || hash === "reports" || hash === "keyholders") {
     return hash;
   }
   return "roster";
@@ -656,6 +662,24 @@ export function khElectionsHtml(
     .join("")}</ul>`;
 }
 
+function listingDraftsHtml(drafts: ListingDraftView[]): string {
+  if (!drafts.length) {
+    return `<p class="muted">No listings waiting to be posted.</p>`;
+  }
+  return `<ul class="gov-list">${drafts
+    .map(
+      (d) => `<li class="gov-card" data-listing-draft="${escapeHtml(d.id)}">
+      <p><strong>${escapeHtml(d.title)}</strong></p>
+      <p class="muted">${escapeHtml(d.proposal_type)} · @${escapeHtml(d.proposer)} · <span class="mono">${escapeHtml(d.id)}</span></p>
+      <p class="comment-compose-actions">
+        <button type="button" class="btn" data-post-listing="${escapeHtml(d.id)}">Post</button>
+        <button type="button" class="btn ghost" data-decline-listing="${escapeHtml(d.id)}">Decline</button>
+      </p>
+    </li>`,
+    )
+    .join("")}</ul>`;
+}
+
 export async function renderGovernance(
   shell: GovernanceShell,
   user: AuthUser | null,
@@ -670,14 +694,17 @@ export async function renderGovernance(
   const escrowOn = (await loadFundingRoute()) === "multisig";
   let tab = initialGovTab();
   if (!escrowOn && tab === "keyholders") tab = "roster";
-  const [roster, decisions, removals, me] = await Promise.all([
+  const [roster, decisions, removals, me, drafts] = await Promise.all([
     fetchReviewerRoster().catch(() => null),
     fetchOpenReviewDecisions().catch(() => [] as ReviewDecisionView[]),
     fetchOpenRemovalBallots().catch(() => [] as RemovalBallotView[]),
     user ? fetchReviewerMe().catch(() => null) : Promise.resolve(null),
+    user ? fetchListingDrafts().catch(() => [] as ListingDraftView[]) : Promise.resolve([] as ListingDraftView[]),
   ]);
 
   const isReviewer = Boolean(me?.active);
+  const canPostListings = Boolean(me?.can_post_listings);
+  if (!canPostListings && tab === "listings") tab = "roster";
   const funderEligible = Boolean(me?.funder_eligible);
   const canElect = Boolean(
     me?.active && (me.reviewer?.completed_proposal_ids?.length || 0) >= 1,
@@ -692,10 +719,11 @@ export async function renderGovernance(
       <header class="gov-hero">
         <p class="about-eyebrow">Governance</p>
         <h1>Reviewers</h1>
-        <p class="lede">Reviewers vote on flagged deliverables. Eligible funders may remove earned reviewers.${escrowOn ? " Earned reviewers may apply as keyholders." : ""}</p>
+        <p class="lede">Reviewers post new listings and vote on flagged deliverables. Eligible funders may remove earned reviewers.${escrowOn ? " Earned reviewers may apply as keyholders." : ""}</p>
         ${statusStripHtml(me, user)}
         <div class="account-tabs gov-tabs" role="tablist" aria-label="Governance sections">
           <button type="button" class="account-tab ${tab === "roster" ? "active" : ""}" data-gov-tab="roster" role="tab" aria-selected="${tab === "roster"}">Roster${roster ? ` (${roster.count})` : ""}</button>
+          ${canPostListings ? `<button type="button" class="account-tab ${tab === "listings" ? "active" : ""}" data-gov-tab="listings" role="tab" aria-selected="${tab === "listings"}">Listings${drafts.length ? ` (${drafts.length})` : ""}</button>` : ""}
           <button type="button" class="account-tab ${tab === "decisions" ? "active" : ""}" data-gov-tab="decisions" role="tab" aria-selected="${tab === "decisions"}">Decisions${decisionCount ? ` (${decisionCount})` : ""}</button>
           <button type="button" class="account-tab ${tab === "removals" ? "active" : ""}" data-gov-tab="removals" role="tab" aria-selected="${tab === "removals"}">Removals${removalCount ? ` (${removalCount})` : ""}</button>
           <button type="button" class="account-tab ${tab === "roles" ? "active" : ""}" data-gov-tab="roles" role="tab" aria-selected="${tab === "roles"}">Roles</button>
@@ -711,6 +739,13 @@ export async function renderGovernance(
         <p class="muted gov-block-lede">A decision passes with two-thirds yes from the active roster, and at least five yes-or-no votes.${funderEligible ? " Select an earned seat to prefill a removal." : ""}</p>
         ${rosterSectionHtml(roster, { selectable: funderEligible })}
       </section>
+
+      ${canPostListings ? `<section class="gov-block account-pane" data-gov-pane="listings" id="listings" ${tab === "listings" ? "" : "hidden"}>
+        <h2 class="gov-block-title">New listings</h2>
+        <p class="muted gov-block-lede">A signed-in proposer submits a draft. Post puts it on the public catalog. Decline keeps it off.</p>
+        <p class="builder-msg" id="gov-listings-msg" hidden role="status"></p>
+        ${listingDraftsHtml(drafts)}
+      </section>` : ""}
 
       <section class="gov-block account-pane" data-gov-pane="decisions" id="decisions" ${tab === "decisions" ? "" : "hidden"}>
         <h2 class="gov-block-title">Open decisions</h2>
@@ -755,6 +790,7 @@ export async function renderGovernance(
 
   bindGovernanceHandlers(app, { isReviewer, funderEligible });
   bindGovTabs(app);
+  bindListingDrafts(app, () => void renderGovernance(shell, user));
 
   const setGovCount = (name: GovTab, label: string, n: number) => {
     const btn = app.querySelector<HTMLButtonElement>(`[data-gov-tab="${name}"]`);
@@ -785,6 +821,7 @@ export async function renderGovernance(
       if ((e.target as Element).closest("[data-reports-retry]")) loadReports();
     });
     loadReports();
+    if (!escrowOn) return;
     void authFetch(`${govApi()}/keyholders/applications`)
       .then(async (r) =>
         r.ok
@@ -819,6 +856,31 @@ export async function renderGovernance(
       );
     }
   }
+}
+
+function bindListingDrafts(root: ParentNode, rerender: () => void): void {
+  const msg = root.querySelector<HTMLParagraphElement>("#gov-listings-msg");
+  const say = (text: string) => {
+    if (!msg) return;
+    msg.hidden = false;
+    msg.textContent = text;
+  };
+  root.querySelectorAll<HTMLButtonElement>("[data-post-listing]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.dataset.postListing || "";
+      void postListingDraft(id)
+        .then(() => rerender())
+        .catch((err: Error) => say(err.message === "login_required" ? "Sign in as a reviewer." : err.message));
+    });
+  });
+  root.querySelectorAll<HTMLButtonElement>("[data-decline-listing]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.dataset.declineListing || "";
+      void declineListingDraft(id)
+        .then(() => rerender())
+        .catch((err: Error) => say(err.message === "login_required" ? "Sign in as a reviewer." : err.message));
+    });
+  });
 }
 
 function bindGovTabs(

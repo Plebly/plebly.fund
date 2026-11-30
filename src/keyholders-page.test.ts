@@ -319,8 +319,8 @@ describe("keyholderPackageSentence", () => {
     expect(html).toContain(">Confirm<");
     expect(html).toContain('data-coattest="github:new"');
     expect(html).not.toContain('data-kh-revoke="github:me"');
-    expect(html).toContain("does not change the Sparrow descriptor");
-    expect(html).toContain("tab=keyholders");
+    expect(html).toContain("updated in the keyholder ceremony");
+    expect(html).not.toContain("tab=keyholders");
     expect(html).toContain("Confirmed by @alice");
     expect(html).not.toContain("Bond refunds (0)");
   });
