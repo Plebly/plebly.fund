@@ -89,6 +89,9 @@ describe("builderPanelHtml proposal types", () => {
       0,
       false,
     );
+    expect(html).toContain("Step 1 of 4 — Who");
+    expect(direct).toContain("Step 1 of 3 — Who");
+    expect(direct).not.toContain("Step 1 of 4 — Who");
     expect(direct).not.toContain("Bond returned");
     expect(direct).not.toContain("Bond forfeited");
     expect(direct).not.toContain("refund or payout");
@@ -1378,6 +1381,152 @@ describe("bindBuilderPanel Apply stays when funds are closed", () => {
     expect(document.querySelector("[data-open-donate]")).toBeNull();
     expect(document.querySelector("#next-card-sentence")?.textContent).toBe(
       "Apply with a bond.",
+    );
+  });
+});
+
+describe("direct-listing applicant confirm copy", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+    vi.resetModules();
+    vi.doUnmock("./builder");
+    vi.doUnmock("./reviewers");
+    vi.doUnmock("./confirm-modal");
+  });
+
+  const apps = (partial: Partial<ClaimApplicationsResponse> = {}): ClaimApplicationsResponse => ({
+    proposal_id: "demo",
+    proposal_path: "proposals/listed/demo.md",
+    claim_mode: "proposer_select",
+    claim_window_days: 7,
+    window_started_at: new Date().toISOString(),
+    window_ends_at: new Date(Date.now() + 86_400_000).toISOString(),
+    decision_ends_at: null,
+    phase: "collecting",
+    awarded_application_id: null,
+    award_reason: null,
+    summary: { total: 1, bonded: 1, pending_bond: 0 },
+    applications: [
+      {
+        id: "app-1",
+        claimer_login: "bob",
+        claimer_type: "individual",
+        bond_status: "bonded",
+        bond_sats: 0,
+        applied_at: new Date().toISOString(),
+        is_mine: false,
+        summary: null,
+      },
+    ],
+    collaborators: [],
+    is_proposer: true,
+    ...partial,
+  });
+
+  async function mountDirectListing(
+    confirmAction: ReturnType<typeof vi.fn>,
+    user: { id: string; username: string; github: string },
+    applications: ClaimApplicationsResponse,
+  ) {
+    vi.resetModules();
+    vi.doMock("./confirm-modal", () => ({ confirmAction }));
+    vi.doMock("./builder", async (importOriginal) => {
+      const actual = await importOriginal<typeof import("./builder")>();
+      return {
+        ...actual,
+        fetchClaimStatus: vi.fn(async () => ({
+          proposal_id: "demo",
+          proposal_path: "proposals/listed/demo.md",
+          state: "open" as const,
+          status: "claimable",
+          confirmed_balance_sats: 200_000,
+          claim_floor_sats: 10_000,
+          accepting_funds: true,
+          accepting_claims: true,
+        })),
+        fetchClaimApplications: vi.fn(async () => applications),
+        fetchClaimParams: vi.fn(async () => ({
+          claim_bond_sats: 0,
+          max_active_claims: 1,
+          reclaim_cooldown_days: 30,
+          checkpoint_day: 45,
+          checkpoint_grace_days: 7,
+          fee_address: null,
+        })),
+        fetchPayoutStatus: vi.fn(async () => null),
+      };
+    });
+    vi.doMock("./reviewers", () => ({
+      fetchReviewerMe: vi.fn(async () => null),
+    }));
+    const { bindBuilderPanel, builderPanelHtml } = await import("./builder-panel");
+    const p = proposal({
+      status: "claimable",
+      funding_route: "direct-builder",
+      escrow_address: null,
+      proposal_type: "bounty",
+      balance_sats: 200_000,
+    });
+    document.body.innerHTML = `<div id="app"><article class="proposal-page">${builderPanelHtml(p, 200_000, false, user as never)}</article></div>`;
+    (await import("./proposal-ui")).beginDonateProject(p.path);
+    await bindBuilderPanel(document, {
+      proposal: p,
+      balance: 200_000,
+      user: user as never,
+      watching: false,
+    });
+  }
+
+  it("asks to award this builder on a direct listing", async () => {
+    const confirmAction = vi.fn(async () => false);
+    await mountDirectListing(
+      confirmAction,
+      { id: "github:1", username: "alice", github: "alice" },
+      apps(),
+    );
+    const award = document.querySelector<HTMLButtonElement>("[data-accept-app]");
+    expect(award).toBeTruthy();
+    award!.click();
+    await vi.waitFor(() => expect(confirmAction).toHaveBeenCalled());
+    expect(confirmAction).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: "Award this builder?",
+        body: "Award @bob? Other applicants are closed. This cannot be undone from the UI.",
+      }),
+    );
+  });
+
+  it("confirms withdraw as an action on a direct listing", async () => {
+    const confirmAction = vi.fn(async () => false);
+    await mountDirectListing(
+      confirmAction,
+      { id: "github:2", username: "bob", github: "bob" },
+      apps({
+        is_proposer: false,
+        mine_application_id: "app-1",
+        applications: [
+          {
+            id: "app-1",
+            claimer_login: "bob",
+            claimer_type: "individual",
+            bond_status: "bonded",
+            bond_sats: 0,
+            applied_at: new Date().toISOString(),
+            is_mine: true,
+            summary: null,
+          },
+        ],
+      }),
+    );
+    const withdraw = document.querySelector<HTMLButtonElement>("[data-withdraw-app]");
+    expect(withdraw).toBeTruthy();
+    withdraw!.click();
+    await vi.waitFor(() => expect(confirmAction).toHaveBeenCalled());
+    expect(confirmAction).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: "Withdraw application?",
+        body: "Withdraw your application? This cannot be undone from the UI.",
+      }),
     );
   });
 });

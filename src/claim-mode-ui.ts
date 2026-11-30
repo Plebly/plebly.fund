@@ -126,7 +126,7 @@ function chipPayload(
       label,
       title: bond
         ? "Builders applied with bond; proposer picks"
-        : "Builders applied; proposer picks",
+        : "Builders apply; the proposer picks",
       endsAt: p.claim_window_ends_at,
       chipKind: "picks",
       bonded,
@@ -141,7 +141,7 @@ function chipPayload(
       label,
       title: bond
         ? "Builders applied with bond; proposer picks"
-        : "Builders applied; proposer picks",
+        : "Builders apply; the proposer picks",
       chipKind: "static",
       bonded: total,
     };

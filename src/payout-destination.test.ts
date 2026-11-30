@@ -111,7 +111,20 @@ describe("account payout fail-closed gate", () => {
     expect(accountPayoutHint()).toMatch(/Refund \+ claim payout/i);
     expect(accountPayoutHint(false)).toMatch(/apply to build/i);
     expect(accountPayoutHint(false)).not.toMatch(/Refund/i);
-    expect(accountPayoutMissingMessage(false)).toMatch(/apply to build/i);
+    expect(accountPayoutMissingMessage(false)).toBe(
+      "Signet receive address is not set yet — add a tb1… address to use when you apply to build.",
+    );
     expect(accountPayoutHint()).toMatch(/Lightning not allowed/i);
+  });
+
+  it("uses the mainnet bc1 wording when a receive address is missing", async () => {
+    vi.stubEnv("VITE_BITCOIN_NETWORK", "mainnet");
+    const { accountPayoutMissingMessage } = await import("./payout-destination");
+    expect(accountPayoutMissingMessage(false)).toBe(
+      "Mainnet receive address is not set yet — add a bc1… address to use when you apply to build.",
+    );
+    expect(accountPayoutMissingMessage(true)).toBe(
+      "Mainnet receive address is not set yet — add a bc1… address for refunds and claim payouts.",
+    );
   });
 });
