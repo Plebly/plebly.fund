@@ -27,8 +27,8 @@ Standard `deliverable_confirm` votes are unpaid. The reviewer seat is earned by 
 
 ## 4. Fees
 
-- Listing fee: 10,000 sats, exact, to the published fee address. That fee stays at the fee address.
-- A listing that pays the builder pays the address on the listing. The listing fee is the charge on that path.
+- Listing fee: 10,000 sats, exact, to the published fee address, when the published parameters have the listing fee on. While it is off, a signed-in proposer submits a draft without that payment. A reviewer posts the listing.
+- A listing that pays the builder pays the address on the listing.
 - Escrow listings take a claim bond of 10,000 sats to the same fee address. Keyholders return it when the work is completed, and when an applicant is not awarded. The bond is forfeited when the claim window expires, a checkpoint is abandoned, a rebuttal expires, the claim is finally rejected, or the bond is fraudulent.
 - An escrow payout takes 3% platform and 2% keyholders of that month’s disbursed set, with a 500,000 sat cap per signing keyholder, plus 1% to Bitcoin District Initiative on bounty structured-funding completions. Donor refunds and bond returns on that route are 0%.
 - Bounty refunds on an escrow listing go to one pool address, the next receive index on the published escrow descriptor. Campaigns on the escrow route stay on the monthly drip.

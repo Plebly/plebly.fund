@@ -4,6 +4,7 @@ import {
   KEYHOLDER_CAP_SATS,
   KEYHOLDER_FEE_PERCENT,
   PLATFORM_FEE_PERCENT,
+  SUBMISSION_FEE_SATS,
 } from "./generated/parameters";
 import { href, projectsHref } from "./router";
 import { escapeHtml, formatSats } from "./util";
@@ -25,6 +26,8 @@ type ParamsPayload = {
     signing_count?: number;
   }[];
   funding_route?: string;
+  listing_fee_enabled?: boolean;
+  submission_fee_sats?: number;
 };
 
 export async function renderParameters(shell: ParametersShell): Promise<void> {
@@ -52,6 +55,21 @@ export async function renderParameters(shell: ParametersShell): Promise<void> {
               : "New listings pay the builder."
           }</span></dd>
         </div>`;
+  const feeSats = live?.submission_fee_sats ?? SUBMISSION_FEE_SATS;
+  const feeRow =
+    live && typeof live.listing_fee_enabled === "boolean"
+      ? `<div class="about-param">
+          <dt>Listing fee</dt>
+          <dd><span class="about-param-value">${
+            live.listing_fee_enabled ? escapeHtml(formatSats(feeSats)) : "Off"
+          }</span>
+          <span class="about-param-hint">${
+            live.listing_fee_enabled
+              ? "Exact payment to the fee address before a project is listed."
+              : `A signed-in proposer submits a draft without a fee. A reviewer posts it. The amount is ${escapeHtml(formatSats(feeSats))} when the fee is on.`
+          }</span></dd>
+        </div>`
+      : "";
   const escrowFees = escrowOn
     ? `<div class="about-param">
           <dt>Platform fee</dt>
@@ -96,6 +114,7 @@ export async function renderParameters(shell: ParametersShell): Promise<void> {
       <dl class="about-params">
         ${escrowFees}
         ${routeRow}
+        ${feeRow}
       </dl>
       ${rosterHtml}
       ${

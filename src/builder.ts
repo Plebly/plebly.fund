@@ -169,6 +169,8 @@ export type ClaimParams = {
   reclaim_cooldown_days: number;
   checkpoint_day: number;
   checkpoint_grace_days: number;
+  listing_fee_enabled?: boolean;
+  submission_fee_sats?: number;
   fee_address: string | null;
   fee_address_mode?: "unique" | "shared";
   claim_mode_default?: string;
