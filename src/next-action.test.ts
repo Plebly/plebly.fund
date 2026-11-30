@@ -1435,10 +1435,67 @@ describe("direct-builder listed bounty", () => {
       }),
       user: builder,
     });
-    expect(action.sentence).toBe("Apply with a bond.");
-    expect(action.detail).toContain("That payment is final");
+    expect(action.sentence).toBe("Apply to build this.");
+    expect(action.bond).toBe(false);
+    expect(action.detail).toContain("Donors pay the awarded builder");
     expect(action.button).toBe("apply");
+    expect(nextActionPrimaryHtml(action)).toContain("Apply");
+    expect(nextActionPrimaryHtml(action)).not.toContain("Apply with bond");
     expect(action.detail).not.toMatch(/donations are open/i);
+  });
+
+  it("does not describe a pot or a keyholder signature once claimed", () => {
+    const claimed = resolveNextAction({
+      proposal: proposal({
+        status: "claimed",
+        funding_route: "direct-builder",
+        claimer: "bob",
+      }),
+      claim: claim({ state: "claimed", claimer: "bob", status: "claimed" }),
+      user: builder,
+    });
+    expect(claimed.sentence).toBe("Submit the work when it is done.");
+    expect(claimed.sentence).not.toMatch(/pot|keyholder/i);
+
+    const waiting = resolveNextAction({
+      proposal: proposal({
+        status: "claimed",
+        funding_route: "direct-builder",
+        claimer: "bob",
+      }),
+      claim: claim({ state: "claimed", claimer: "bob", status: "claimed" }),
+      user: proposer,
+    });
+    expect(waiting.sentence).toBe("Waiting on the builder.");
+
+    const done = resolveNextAction({
+      proposal: proposal({
+        status: "completed",
+        funding_route: "direct-builder",
+      }),
+      claim: claim({ state: "completed", status: "completed" }),
+    });
+    expect(done.sentence).toBe("Paid to the builder.");
+  });
+
+  it("does not ask for a refund or a vote once the listing pays the builder", () => {
+    for (const status of ["refunding", "abandoned_vote", "redirected"] as const) {
+      const action = resolveNextAction({
+        proposal: proposal({ status, funding_route: "direct-builder" }),
+        user: builder,
+      });
+      expect(action.sentence).toBe("Donors paid the builder.");
+      expect(action.button).toBeNull();
+    }
+    const ended = resolveNextAction({
+      proposal: proposal({
+        status: "underfunded",
+        funding_route: "direct-builder",
+        balance_sats: 50_000,
+      }),
+      user: builder,
+    });
+    expect(ended.sentence).toBe("The gift window ended.");
   });
 });
 

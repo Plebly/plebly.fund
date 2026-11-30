@@ -38,10 +38,16 @@ export function accountPayoutPlaceholder(): string {
   return `${hrp}…`;
 }
 
-/** Short hint under the Account payout field. */
-export function accountPayoutHint(): string {
+/** Short hint under the Account payout field. Escrow copy is the default. */
+export function accountPayoutHint(escrowOn = true): string {
   const net = networkLabel();
   const hrp = addressHrp();
+  if (!escrowOn) {
+    if (lightningUiAllowed()) {
+      return `Receive address on ${net}: on-chain ${hrp}… or Lightning Address. Used when you apply to build.`;
+    }
+    return `Receive address on ${net}: on-chain bech32 starting with ${hrp}… (Lightning not allowed here). Used when you apply to build.`;
+  }
   if (lightningUiAllowed()) {
     return `Refund + claim payout destination on ${net}: on-chain ${hrp}… or Lightning Address.`;
   }
@@ -49,10 +55,14 @@ export function accountPayoutHint(): string {
 }
 
 /** Status when no receive address is stored (after clear or never set). */
-export function accountPayoutMissingMessage(): string {
+export function accountPayoutMissingMessage(escrowOn = true): string {
   const net = networkLabel();
   const hrp = addressHrp();
-  return `${net[0]!.toUpperCase()}${net.slice(1)} receive address is not set yet — add a ${hrp}… address for refunds and claim payouts.`;
+  const use =
+    escrowOn
+      ? "for refunds and claim payouts"
+      : "It is used when you apply to build";
+  return `${net[0]!.toUpperCase()}${net.slice(1)} receive address is not set yet — add a ${hrp}… address ${use}.`;
 }
 
 /**

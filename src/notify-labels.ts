@@ -7,6 +7,7 @@ export function notificationTypeLabel(
     needs_address?: boolean;
     needs_refund_address?: boolean;
     window_days?: number;
+    bond?: boolean;
   } | null,
 ): string {
   const needsRefund =
@@ -18,6 +19,12 @@ export function notificationTypeLabel(
     const days = Math.floor(Number(payload?.window_days));
     const n = Number.isFinite(days) && days > 0 ? days : 7;
     return `Proposer marked this done — ${n} days to flag`;
+  }
+  if (type === "claim_application" && payload?.bond === false) {
+    return "New applicant";
+  }
+  if (type === "claim_auto_awarded" && payload?.bond === false) {
+    return "Auto-awarded earliest applicant";
   }
   const labels: Record<string, string> = {
     listed: "Project listed",

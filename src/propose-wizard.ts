@@ -235,6 +235,7 @@ export type FundingTargetDraft = {
 export function validateFundingTargetDraft(
   draft: FundingTargetDraft,
   claimFloorSats: number = CLAIM_FLOOR_SATS,
+  opts?: { nameClaimFloor?: boolean },
 ): { ok: true } | DraftValidationFail {
   const t = draft.target_sats;
   if (t == null) return { ok: true };
@@ -250,7 +251,7 @@ export function validateFundingTargetDraft(
     return failNamed([
       {
         field: "target_sats",
-        message: `Target must be at least ${formatSats(claimFloorSats)} (claim floor), or leave blank for open funding.`,
+        message: `Target must be at least ${formatSats(claimFloorSats)}${opts?.nameClaimFloor ? " (claim floor)" : ""}, or leave blank for open funding.`,
       },
     ]);
   }

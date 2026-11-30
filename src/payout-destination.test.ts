@@ -94,6 +94,7 @@ describe("account payout fail-closed gate", () => {
       gateAccountPayoutSave,
       accountPayoutPlaceholder,
       accountPayoutHint,
+      accountPayoutMissingMessage,
       payoutLooksValid,
     } = await import("./payout-destination");
 
@@ -107,6 +108,10 @@ describe("account payout fail-closed gate", () => {
     expect(accountPayoutPlaceholder()).toBe("tb1…");
     expect(accountPayoutHint()).toMatch(/signet/i);
     expect(accountPayoutHint()).toMatch(/tb1/i);
+    expect(accountPayoutHint()).toMatch(/Refund \+ claim payout/i);
+    expect(accountPayoutHint(false)).toMatch(/apply to build/i);
+    expect(accountPayoutHint(false)).not.toMatch(/Refund/i);
+    expect(accountPayoutMissingMessage(false)).toMatch(/apply to build/i);
     expect(accountPayoutHint()).toMatch(/Lightning not allowed/i);
   });
 });

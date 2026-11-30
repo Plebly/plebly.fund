@@ -49,7 +49,7 @@ export async function renderParameters(shell: ParametersShell): Promise<void> {
           <span class="about-param-hint">${
             escrowOn
               ? "A keyholder quorum set new listings to multisig escrow. A listing keeps the route it was listed with."
-              : "New listings pay the builder. That payment is final and takes no fee."
+              : "New listings pay the builder."
           }</span></dd>
         </div>`;
   const escrowFees = escrowOn
@@ -90,7 +90,7 @@ export async function renderParameters(shell: ParametersShell): Promise<void> {
         <p class="lede">${
           escrowOn
             ? "These fees apply when an escrow pays out. A payment straight to the builder has no platform fee. Keyholders sign escrow payouts, from a monthly batch, not per project."
-            : "New listings pay the builder. That payment is final and takes no fee."
+            : "New listings pay the builder."
         }</p>
       </header>
       <dl class="about-params">
@@ -98,7 +98,11 @@ export async function renderParameters(shell: ParametersShell): Promise<void> {
         ${routeRow}
       </dl>
       ${rosterHtml}
-      <p class="muted">Some dispute votes pay 10,000 sats each, from forfeited claim bonds. That payment is not enabled yet. Ordinary completion review is unpaid.</p>
+      ${
+        escrowOn
+          ? `<p class="muted">Some dispute votes pay 10,000 sats each, from forfeited claim bonds. That payment is not enabled yet. Ordinary completion review is unpaid.</p>`
+          : `<p class="muted">Ordinary completion review is unpaid.</p>`
+      }
       <p class="muted"><a href="${href("/reviewer-responsibilities")}">Reviewer rules</a>${
         escrowOn
           ? ` · <a href="${href("/keyholder-responsibilities")}">Keyholder responsibilities</a>`

@@ -23,6 +23,7 @@ function proposal(
     title: "t",
     path: "x.md",
     target_sats: null,
+    funding_route: "multisig",
     escrow_address: null,
     submission_fee_txid: null,
     created_at: null,

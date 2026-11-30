@@ -3,6 +3,7 @@ import { solidIcon } from "./icons";
 import { bindHashGate, hashGateHtml } from "./psbt-hash-gate";
 import { bindProposalCopyButtons } from "./proposal-copy-buttons";
 import { partialRefundHtml, type DonateRemainderOwed } from "./partial-refund";
+import { listingPaysBuilder } from "./listing-route";
 import type { Proposal } from "./types";
 import { escapeHtml, formatSats } from "./util";
 
@@ -39,7 +40,14 @@ function explorerLink(href: string, label: string): string {
 
 export function structuredFundingPanelHtml(p: Proposal): string {
   const type = String(p.proposal_type || "bounty").toLowerCase();
-  if (type === "direct" || !p.escrow_address || !p.id) return "";
+  if (
+    type === "direct" ||
+    listingPaysBuilder(p) ||
+    !p.escrow_address ||
+    !p.id
+  ) {
+    return "";
+  }
   return `<details class="proposal-structured" id="structured-funding" hidden>
     <summary>
       <h2 class="proposal-block-title">How this pays out</h2>

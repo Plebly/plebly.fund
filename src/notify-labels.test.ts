@@ -20,6 +20,19 @@ describe("notificationTypeLabel", () => {
     expect(notificationTypeLabel("bond_refundable")).toContain("Funds");
   });
 
+  it("drops the bond word when the application did not pay one", () => {
+    expect(notificationTypeLabel("claim_application", { bond: false })).toBe(
+      "New applicant",
+    );
+    expect(notificationTypeLabel("claim_application")).toBe("Bonded applicant");
+    expect(notificationTypeLabel("claim_auto_awarded", { bond: false })).toBe(
+      "Auto-awarded earliest applicant",
+    );
+    expect(notificationTypeLabel("claim_auto_awarded")).toBe(
+      "Auto-awarded earliest bond",
+    );
+  });
+
   it("uses payload window days for donor review", () => {
     expect(notificationTypeLabel("donor_review_opened")).toContain("7 days");
     expect(

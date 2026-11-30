@@ -1,3 +1,4 @@
+import { listingPaysBuilder } from "./listing-route";
 import { isKnownProposalStatus, type Proposal } from "./types";
 import { escapeHtml, html } from "./util";
 import { displayHandle } from "./display-names";
@@ -15,8 +16,17 @@ const CLOSED_OUTCOME: Record<string, string> = {
 export function projectOutcomeHtml(
   status: string,
   shippedBy?: string | null,
+  paysBuilder = false,
 ): string {
-  const label = CLOSED_OUTCOME[String(status || "").toLowerCase()];
+  const s = String(status || "").toLowerCase();
+  if (paysBuilder && (PAID_ON_DIRECT.has(s) || s === "underfunded")) {
+    const text =
+      s === "underfunded"
+        ? "The gift window ended."
+        : "Donors paid the builder.";
+    return html`<p class="proposal-outcome muted" id="proposal-outcome">${text}</p>`.value;
+  }
+  const label = CLOSED_OUTCOME[s];
   if (!label) return "";
   // Handle as @handle; a raw nostr/gh key as a short key (a5a2…33f6), no @.
   const who = displayHandle(shippedBy);
@@ -25,8 +35,29 @@ export function projectOutcomeHtml(
   return html`<p class="proposal-outcome muted" id="proposal-outcome">${text}</p>`.value;
 }
 
-export function statusLabel(status: string): string {
+const PAID_ON_DIRECT = new Set([
+  "refunding",
+  "redirected",
+  "redirect_pending",
+  "abandoned_vote",
+]);
+
+/** Public status when the listing pays the builder. Escrow labels stay the default. */
+export function directStatusLabel(status: string): string | null {
   const s = String(status || "").toLowerCase();
+  if (s === "listed") return "Listed";
+  if (s === "funding" || s === "claimable") return "Open";
+  if (PAID_ON_DIRECT.has(s)) return "Paid";
+  if (s === "underfunded") return "Ended";
+  return null;
+}
+
+export function statusLabel(status: string, paysBuilder = false): string {
+  const s = String(status || "").toLowerCase();
+  if (paysBuilder) {
+    const direct = directStatusLabel(s);
+    if (direct) return direct;
+  }
   if (s === "listed") return "Listed — still raising";
   if (s === "claimable") return "Claimable";
   if (s === "in_review") return "In review";
@@ -55,10 +86,12 @@ export function statusClass(status: string): string {
 }
 
 /** Status pill for cards/hero — same canonical labels as filters. */
-export function statusPillHtml(status: string): string {
+export function statusPillHtml(status: string, paysBuilder = false): string {
   const s = String(status || "").toLowerCase();
   if (!s) return "";
-  return html`<span class="pill pill-status ${statusClass(s)}">${statusLabel(s)}</span>`.value;
+  const cls =
+    paysBuilder && PAID_ON_DIRECT.has(s) ? "status-good" : statusClass(s);
+  return html`<span class="pill pill-status ${cls}">${statusLabel(s, paysBuilder)}</span>`.value;
 }
 
 export type ProposalStep =
@@ -68,11 +101,14 @@ export type ProposalStep =
   | "Build"
   | "Review"
   | "Rebuttal"
-  | "Release";
+  | "Release"
+  | "Pay";
 
 export function proposalCurrentStep(p: Proposal): ProposalStep {
   const status = String(p.status || "");
   const isDirect = String(p.proposal_type || "bounty") === "direct";
+  const paysBuilder = listingPaysBuilder(p);
+  if (paysBuilder && (p.release_blocked_reason || status === "completed")) return "Pay";
   if (p.release_blocked_reason) return "Release";
   if (status === "completed") return "Release";
   if (status === "rejected") return "Rebuttal";
@@ -85,10 +121,11 @@ export function proposalCurrentStep(p: Proposal): ProposalStep {
 
 export function proposalStepperHtml(p: Proposal): string {
   const isDirect = String(p.proposal_type || "bounty") === "direct";
+  const last: ProposalStep = listingPaysBuilder(p) ? "Pay" : "Release";
   const current = proposalCurrentStep(p);
   const steps: ProposalStep[] = isDirect
-    ? ["List", "Fund", "Build", "Review", "Release"]
-    : ["List", "Fund", "Award", "Build", "Review", "Release"];
+    ? ["List", "Fund", "Build", "Review", last]
+    : ["List", "Fund", "Award", "Build", "Review", last];
   if (current === "Rebuttal") steps.splice(steps.indexOf("Review") + 1, 0, "Rebuttal");
   const currentIdx = steps.indexOf(current);
   const items = steps.map((step, i) => {

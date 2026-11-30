@@ -33,13 +33,13 @@ function proposal(partial: Partial<Proposal> = {}): Proposal {
 }
 
 describe("builderPanelHtml proposal types", () => {
-  it("tells a direct-builder applicant the payment is final", () => {
+  it("tells a direct-builder applicant that donors pay them", () => {
     const html = builderPanelHtml(
       proposal({ funding_route: "direct-builder", escrow_address: null }),
       0,
       false,
     );
-    expect(html).toContain("That payment is final and is not held");
+    expect(html).toContain("Donors pay this address if you are awarded");
     expect(html).not.toContain("monthly escrow payout");
     expect(html).not.toMatch(/presigned PSBT/i);
     expect(html).toContain("Open for builders.");
@@ -84,6 +84,16 @@ describe("builderPanelHtml proposal types", () => {
     expect(html).toContain('id="claim-bond-slot" hidden');
     expect(html).toContain("Bond returned");
     expect(html).toContain("Bond forfeited");
+    const direct = builderPanelHtml(
+      proposal({ proposal_type: "bounty", funding_route: "direct-builder" }),
+      0,
+      false,
+    );
+    expect(direct).not.toContain("Bond returned");
+    expect(direct).not.toContain("Bond forfeited");
+    expect(direct).not.toContain("refund or payout");
+    expect(direct).toContain("I control this on-chain address and can receive");
+    expect(direct).toContain("Donors pay this address if you are awarded");
     expect(html).toContain("withdraw before award");
     expect(html).toContain("Claim window expires");
     expect(html).toContain('name="claim_payout_rail"');

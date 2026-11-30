@@ -238,6 +238,8 @@ export function fundingProgressHtml(
     claimer: ctx.claimer ?? null,
     balance_sats: funded,
     proposal_type: ctx.proposal_type ?? "bounty",
+    // This meter is the escrow pot. A direct listing uses directGiftMeterHtml.
+    funding_route: "multisig",
   } as Proposal;
   const open = isOpenToClaim(eligibility, floor);
   const taken =

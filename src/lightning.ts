@@ -62,7 +62,11 @@ export function lightningFeeHint(opts: {
   const sweepLine = pending
     ? ` when pending Lightning for ${dest} reaches ${formatSats(pending)}`
     : ` on the later chain sweep into ${dest}`;
-  return `OpenNode ${pct}% + miner fee${sweepLine}. Not on the claim floor until that UTXO confirms.`;
+  const floorLine =
+    opts.mode === "endowment"
+      ? ""
+      : " The claim floor counts this after that UTXO confirms.";
+  return `OpenNode ${pct}% + miner fee${sweepLine}.${floorLine}`;
 }
 
 export function lightningStatusSentence(
