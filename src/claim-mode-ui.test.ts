@@ -92,6 +92,19 @@ describe("claimModeChipHtml", () => {
     expect(html).toContain("First bonded");
   });
 
+  it("drops the bond wording when the listing pays the builder", () => {
+    const html = claimModeChipHtml(
+      openBounty({
+        claim_mode: "first_bonded",
+        funding_route: "direct-builder",
+      }),
+      100_000,
+      now,
+    );
+    expect(html).toContain("First to apply");
+    expect(html).not.toContain("bond");
+  });
+
   it("shows applying count and picks deadline", () => {
     const html = claimModeChipHtml(
       openBounty({
@@ -152,6 +165,26 @@ describe("claimModeChipHtml", () => {
     );
     expect(html).toContain("proposal-meta-chip");
     expect(html).toContain('id="proposal-claim-mode-chip"');
+  });
+
+  it("a listing that pays the builder keeps applied on the countdown", () => {
+    const endsAt = new Date(now + 4 * 86_400_000).toISOString();
+    document.body.innerHTML = claimModeChipHtml(
+      openBounty({
+        funding_route: "direct-builder",
+        escrow_address: null,
+        claim_apps_bonded: 2,
+        claim_phase: "grace",
+        claim_decision_ends_at: endsAt,
+      }),
+      100_000,
+      now,
+    );
+    expect(document.body.textContent).toContain("2 applied");
+    expect(document.body.textContent).not.toContain("bonded");
+    refreshClaimModeChips(document, now + 86_400_000);
+    expect(document.body.textContent).toContain("2 applied");
+    expect(document.body.textContent).not.toContain("bonded");
   });
 
   it("refreshClaimModeChips updates relative labels", () => {

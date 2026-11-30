@@ -1,3 +1,4 @@
+import { listingPaysBuilder } from "./listing-route";
 import { partialRefundHtml, refundStatusLabel, type DonateRemainderOwed } from "./partial-refund";
 import {
   authFetch,
@@ -125,16 +126,24 @@ function notificationLabel(
   return notificationTypeLabel(type, payload);
 }
 
-function fundsPaneHtml(): string {
+function fundsPaneHtml(escrowOn: boolean): string {
   return `<div class="account-funds">
-    <section class="account-funds-block">
+    <section class="account-funds-block" id="funds-bonds-block">
       <h2 class="proposal-block-title">Claim bonds</h2>
-      <p class="account-pane-lede">Refundable bonds go out monthly. Set an address while the bond is refundable.</p>
+      <p class="account-pane-lede">${
+        escrowOn
+          ? "Refundable bonds go out monthly. Set an address while the bond is refundable."
+          : "Payments go to the builder."
+      }</p>
       <div id="funds-bonds"><p class="muted">Loading…</p></div>
     </section>
-    <section class="account-funds-block">
+    <section class="account-funds-block" id="funds-refunds-block">
       <h2 class="proposal-block-title">Contribution refunds</h2>
-      <p class="account-pane-lede">When a project is refunding, register an address on the proposal page. Paid refunds show a txid here.</p>
+      <p class="account-pane-lede">${
+        escrowOn
+          ? "When a project is refunding, register an address on the proposal page. Paid refunds show a txid here."
+          : "A gift linked to your account shows here."
+      }</p>
       <div id="funds-refunds"><p class="muted">Loading…</p></div>
     </section>
     <p class="builder-msg" id="funds-msg" hidden></p>
@@ -183,6 +192,7 @@ function claimsPaneHtml(
   }[],
   ledger: ClaimLedgerView | null,
   loadError: string | null = null,
+  bond = true,
 ): string {
   if (loadError) {
     return `<div class="empty-state" data-claims-load-error><div class="empty-state-inner">
@@ -199,7 +209,7 @@ function claimsPaneHtml(
         <span class="pill">Abandoned ${summary.abandoned}</span>
         <span class="pill">Rejected ${summary.rejected}</span>
         ${
-          ledger
+          bond && ledger
             ? `<span class="pill">Next bond ${formatSats(ledger.required_bond_sats)}</span>`
             : ""
         }
@@ -215,7 +225,11 @@ function claimsPaneHtml(
   if (!hasAny) {
     return `<div class="empty-state"><div class="empty-state-inner">
       <p class="empty-state-title">No claims yet</p>
-      <p class="empty-state-body">When a project has enough funding, apply with a bond from the project page.</p>
+      <p class="empty-state-body">${
+        bond
+          ? "When a project has enough funding, apply with a bond from the project page."
+          : "Apply from the project page. Donors pay the awarded builder."
+      }</p>
       <a class="btn" href="${projectsHref()}">Browse projects</a>
     </div></div>`;
   }
@@ -466,6 +480,7 @@ type AccountKeyholder = {
 export function accountProfilePaneHtml(
   user: AuthUser,
   keyholder: AccountKeyholder,
+  escrowOn = true,
 ): string {
   const usernameHint = user.username
     ? "Public URL. This cannot be changed."
@@ -515,12 +530,16 @@ export function accountProfilePaneHtml(
 
         <section class="account-card">
           <h2 class="account-card-title">Payout &amp; donations</h2>
-          <p class="account-card-lede">Default destination for refunds and claim payouts, and how you appear on funder lists.</p>
+          <p class="account-card-lede">${
+            escrowOn
+              ? "Default destination for refunds and claim payouts, and how you appear on funder lists."
+              : "Default receive address when you apply to build, and how you appear on funder lists."
+          }</p>
           <fieldset class="form-block">
             <legend>Receive / payout destination</legend>
             <input id="payout-input" class="mono" type="text" value="${escapeHtml(user.payout_address || "")}" placeholder="${escapeHtml(accountPayoutPlaceholder())}" maxlength="120" aria-describedby="payout-hint payout-status" />
-            <p class="hint" id="payout-hint">${escapeHtml(accountPayoutHint())}</p>
-            <p class="hint" id="payout-status"${user.payout_address?.trim() ? " hidden" : ""}>${escapeHtml(accountPayoutMissingMessage())}</p>
+            <p class="hint" id="payout-hint">${escapeHtml(accountPayoutHint(escrowOn))}</p>
+            <p class="hint" id="payout-status"${user.payout_address?.trim() ? " hidden" : ""}>${escapeHtml(accountPayoutMissingMessage(escrowOn))}</p>
             ${
               user.payout_address?.trim()
                 ? `<div class="form-actions account-payout-clear-row">
@@ -643,6 +662,10 @@ export async function renderAccount(
     };
 
   const escrowOn = (await loadFundingRoute()) === "multisig";
+  // A bookmarked Funds tab with no escrow rows opens Profile. The tab comes
+  // back if this account still has a bond or a contribution refund.
+  const requestedTab = tab;
+  const viewTab: AccountTab = !escrowOn && tab === "funds" ? "profile" : tab;
   app.innerHTML = ctx.shell(`
     <section class="wrap-wide detail account-page">
       <div class="account-head">
@@ -669,12 +692,16 @@ export async function renderAccount(
       </div>
 
       <div class="account-tabs" role="tablist">
-        <button type="button" class="account-tab ${tab === "profile" ? "active" : ""}" data-tab="profile">Profile</button>
-        <button type="button" class="account-tab ${tab === "watching" ? "active" : ""}" data-tab="watching">Watching</button>
-        <button type="button" class="account-tab ${tab === "claims" ? "active" : ""}" data-tab="claims">Claims</button>
-        <button type="button" class="account-tab ${tab === "funds" ? "active" : ""}" data-tab="funds">Funds</button>
-        <button type="button" class="account-tab ${tab === "proposals" ? "active" : ""}" data-tab="proposals">Proposals</button>
-        <button type="button" class="account-tab ${tab === "notifications" ? "active" : ""}" data-tab="notifications">Notifications${
+        <button type="button" class="account-tab ${viewTab === "profile" ? "active" : ""}" data-tab="profile">Profile</button>
+        <button type="button" class="account-tab ${viewTab === "watching" ? "active" : ""}" data-tab="watching">Watching</button>
+        <button type="button" class="account-tab ${viewTab === "claims" ? "active" : ""}" data-tab="claims">Claims</button>
+        ${
+          escrowOn
+            ? `<button type="button" class="account-tab ${viewTab === "funds" ? "active" : ""}" data-tab="funds">Funds</button>`
+            : ""
+        }
+        <button type="button" class="account-tab ${viewTab === "proposals" ? "active" : ""}" data-tab="proposals">Proposals</button>
+        <button type="button" class="account-tab ${viewTab === "notifications" ? "active" : ""}" data-tab="notifications">Notifications${
           (needsNotifications
             ? notifications.filter((n) => !n.read_at).length
             : cachedUnread) > 0
@@ -685,14 +712,14 @@ export async function renderAccount(
               }</span>`
             : ""
         }</button>
-        <button type="button" class="account-tab ${tab === "receipts" ? "active" : ""}" data-tab="receipts">Receipts</button>
+        <button type="button" class="account-tab ${viewTab === "receipts" ? "active" : ""}" data-tab="receipts">Receipts</button>
       </div>
 
-      <div class="account-pane" data-pane="profile" ${tab === "profile" ? "" : "hidden"}>
-        ${accountProfilePaneHtml(user, keyholderMe.keyholder)}
+      <div class="account-pane" data-pane="profile" ${viewTab === "profile" ? "" : "hidden"}>
+        ${accountProfilePaneHtml(user, keyholderMe.keyholder, escrowOn)}
       </div>
 
-      <div class="account-pane" data-pane="watching" ${tab === "watching" ? "" : "hidden"}>
+      <div class="account-pane" data-pane="watching" ${viewTab === "watching" ? "" : "hidden"}>
         ${
           watchRows.length === 0
             ? `<div class="empty-state"><div class="empty-state-inner">
@@ -726,15 +753,19 @@ export async function renderAccount(
         }
       </div>
 
-      <div class="account-pane" data-pane="claims" ${tab === "claims" ? "" : "hidden"}>
-        ${claimsPaneHtml(pendingClaims, ledger, claimsLoadError)}
+      <div class="account-pane" data-pane="claims" ${viewTab === "claims" ? "" : "hidden"}>
+        ${claimsPaneHtml(pendingClaims, ledger, claimsLoadError, escrowOn)}
       </div>
 
-      <div class="account-pane" data-pane="funds" ${tab === "funds" ? "" : "hidden"}>
-        ${fundsPaneHtml()}
-      </div>
+      ${
+        escrowOn
+          ? `<div class="account-pane" data-pane="funds" ${viewTab === "funds" ? "" : "hidden"}>
+        ${fundsPaneHtml(true)}
+      </div>`
+          : ""
+      }
 
-      <div class="account-pane" data-pane="proposals" ${tab === "proposals" ? "" : "hidden"}>
+      <div class="account-pane" data-pane="proposals" ${viewTab === "proposals" ? "" : "hidden"}>
         ${
           myProposals.length === 0
             ? `<div class="empty-state"><div class="empty-state-inner">
@@ -746,14 +777,14 @@ export async function renderAccount(
                 .map(
                   (p) => `<li>
                     <a href="${proposalHref(p.path, p.id)}">${escapeHtml(p.title)}</a>
-                    ${statusPillHtml(String(p.status))}
+                    ${statusPillHtml(String(p.status), listingPaysBuilder(p))}
                   </li>`,
                 )
                 .join("")}</ul>`
         }
       </div>
 
-      <div class="account-pane" data-pane="notifications" ${tab === "notifications" ? "" : "hidden"}>
+      <div class="account-pane" data-pane="notifications" ${viewTab === "notifications" ? "" : "hidden"}>
         <div class="notify-toolbar">
           <p class="notify-toolbar-lede">Lifecycle updates for projects you watch.</p>
           <button type="button" class="btn ghost" id="notifications-read-btn" ${notifications.some((n) => !n.read_at) ? "" : "disabled"}>Mark all read</button>
@@ -800,7 +831,7 @@ export async function renderAccount(
         }
       </div>
 
-      <div class="account-pane" data-pane="receipts" ${tab === "receipts" ? "" : "hidden"}>
+      <div class="account-pane" data-pane="receipts" ${viewTab === "receipts" ? "" : "hidden"}>
         <p class="account-pane-lede">Private payment acknowledgments. Download stays available here.</p>
         <div id="receipts-list"><p class="muted">Loading…</p></div>
       </div>
@@ -834,7 +865,9 @@ export async function renderAccount(
       });
     });
 
-  app.querySelectorAll<HTMLButtonElement>(".account-tab").forEach((btn) => {
+  let loadFundsPane = async () => {};
+
+  const wireAccountTab = (btn: HTMLButtonElement) => {
     btn.addEventListener("click", () => {
       const name = (btn.dataset.tab || "profile") as AccountTab;
       // Watching/proposals need the catalog — reload once if we skipped it.
@@ -875,7 +908,8 @@ export async function renderAccount(
       );
       if (name === "funds") void loadFundsPane();
     });
-  });
+  };
+  app.querySelectorAll<HTMLButtonElement>(".account-tab").forEach(wireAccountTab);
 
   const loadReceiptsPane = async () => {
     const el = app.querySelector("#receipts-list");
@@ -924,7 +958,7 @@ export async function renderAccount(
     });
   };
 
-  const loadFundsPane = async () => {
+  loadFundsPane = async () => {
     if (!WORKERS_API) return;
     const api = WORKERS_API.replace(/\/$/, "");
     const bondsEl = app.querySelector("#funds-bonds");
@@ -952,6 +986,8 @@ export async function renderAccount(
             claimer_type?: string;
           }[];
         };
+        const bondsBlock = app.querySelector<HTMLElement>("#funds-bonds-block");
+        if (bondsBlock) bondsBlock.hidden = !escrowOn && data.bonds.length === 0;
         bondsEl.innerHTML = data.bonds.length
           ? `<ul class="work-list">${data.bonds
               .map(
@@ -1007,8 +1043,12 @@ export async function renderAccount(
               )
               .join("")}</ul>`
           : `<div class="empty-state"><div class="empty-state-inner">
-              <p class="empty-state-title">No bond refunds yet</p>
-              <p class="empty-state-body">When you withdraw an application or finish a claim, refundable bonds show up here so you can set a refund address.</p>
+              <p class="empty-state-title">${escrowOn ? "No bond refunds yet" : "No bond refunds"}</p>
+              <p class="empty-state-body">${
+                escrowOn
+                  ? "When you withdraw an application or finish a claim, refundable bonds show up here so you can set a refund address."
+                  : "Payments go to the builder."
+              }</p>
             </div></div>`;
         bondsEl.querySelectorAll<HTMLButtonElement>("[data-bond-addr]").forEach(
           (btn) => {
@@ -1055,6 +1095,8 @@ export async function renderAccount(
         const data = (await refundsRes.json()) as {
           refunds: ContributionRefundRow[];
         };
+        const refundsBlock = app.querySelector<HTMLElement>("#funds-refunds-block");
+        if (refundsBlock) refundsBlock.hidden = !escrowOn && data.refunds.length === 0;
         refundsEl.innerHTML = data.refunds.length
           ? `<ul class="work-list">${data.refunds
               .map(
@@ -1063,14 +1105,62 @@ export async function renderAccount(
               .join("")}</ul>`
           : `<div class="empty-state"><div class="empty-state-inner">
               <p class="empty-state-title">No contribution refunds</p>
-              <p class="empty-state-body">If a project enters refunding, register your address on the proposal page (on-chain outpoint or Lightning swap id). Paid refunds appear here with a txid.</p>
+              <p class="empty-state-body">${
+                escrowOn
+                  ? "If a project enters refunding, register your address on the proposal page (on-chain outpoint or Lightning swap id). Paid refunds appear here with a txid."
+                  : "A gift linked to your account shows here."
+              }</p>
             </div></div>`;
       }
     }
   };
 
-  if (tab === "funds") void loadFundsPane();
-  if (tab === "receipts") void loadReceiptsPane();
+  if (escrowOn && tab === "funds") void loadFundsPane();
+  if (!escrowOn) void revealEscrowFunds();
+  if (tab === "receipts" || viewTab === "receipts") void loadReceiptsPane();
+
+  async function revealEscrowFunds(): Promise<void> {
+    if (!WORKERS_API) return;
+    const api = WORKERS_API.replace(/\/$/, "");
+    let bondCount = 0;
+    let refundCount = 0;
+    try {
+      const [bondsRes, refundsRes] = await Promise.all([
+        authFetch(`${api}/claims/bonds/mine`),
+        authFetch(`${api}/refunds/mine`),
+      ]);
+      if (bondsRes.ok) {
+        const data = (await bondsRes.json()) as { bonds?: unknown[] };
+        bondCount = data.bonds?.length || 0;
+      }
+      if (refundsRes.ok) {
+        const data = (await refundsRes.json()) as { refunds?: unknown[] };
+        refundCount = data.refunds?.length || 0;
+      }
+    } catch {
+      return;
+    }
+    if (bondCount === 0 && refundCount === 0) return;
+    const tabs = app.querySelector(".account-tabs");
+    const before = tabs?.querySelector<HTMLButtonElement>('[data-tab="proposals"]');
+    if (!tabs || !before || tabs.querySelector('[data-tab="funds"]')) return;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "account-tab";
+    btn.dataset.tab = "funds";
+    btn.textContent = "Funds";
+    before.before(btn);
+    const proposalsPane = app.querySelector('[data-pane="proposals"]');
+    if (!proposalsPane) return;
+    const pane = document.createElement("div");
+    pane.className = "account-pane";
+    pane.dataset.pane = "funds";
+    pane.hidden = true;
+    pane.innerHTML = fundsPaneHtml(true);
+    proposalsPane.before(pane);
+    wireAccountTab(btn);
+    if (requestedTab === "funds") btn.click();
+  }
   bindReceiptDownloads(app);
 
   const form = document.getElementById("account-form") as HTMLFormElement | null;
@@ -1400,7 +1490,9 @@ export async function renderAccount(
       if (btn?.dataset.submitBusy === "1") return;
       const ok = await confirmAction({
         title: "Clear receive address?",
-        body: "Refunds and claim payouts will have no destination until you set a new address. This is not a silent Save — receive will show as missing.",
+        body: escrowOn
+          ? "Refunds and claim payouts will have no destination until you set a new address. This is not a silent Save — receive will show as missing."
+          : "Applying to build will have no default receive address until you set a new one. This is not a silent Save — receive will show as missing.",
         confirmLabel: "Clear address",
         danger: true,
       });
@@ -1417,7 +1509,7 @@ export async function renderAccount(
           ...saved,
           payout_address: saved.payout_address,
         };
-        showAccountMsg(accountPayoutMissingMessage(), "error");
+        showAccountMsg(accountPayoutMissingMessage(escrowOn), "error");
         ctx.rerender();
       } catch (err) {
         showAccountMsg((err as Error).message || "Could not clear address.", "error");
@@ -1490,7 +1582,7 @@ export async function renderAccount(
       const stillMissing = !(saved.payout_address || "").trim();
       showAccountMsg(
         stillMissing
-          ? `Profile saved. ${accountPayoutMissingMessage()}`
+          ? `Profile saved. ${accountPayoutMissingMessage(escrowOn)}`
           : "Profile saved.",
         "success",
       );
@@ -1639,7 +1731,7 @@ export async function renderPublicProfile(
       : `<ul class="work-list">${work
           .map(
             (p) =>
-              `<li><a href="${proposalHref(p.path, p.id)}">${escapeHtml(p.title)}</a> ${statusPillHtml(String(p.status))}</li>`,
+              `<li><a href="${proposalHref(p.path, p.id)}">${escapeHtml(p.title)}</a> ${statusPillHtml(String(p.status), listingPaysBuilder(p))}</li>`,
           )
           .join("")}</ul>`;
 

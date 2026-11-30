@@ -7,6 +7,7 @@ import {
 import { isBusy, runFormBusy } from "./form-busy";
 import { authFetchWithTos, tosCheckboxHtml } from "./tos-modal";
 import { WORKERS_API } from "./config";
+import { loadFundingRoute } from "./funding-route";
 import { btnWithIcon } from "./icons";
 import {
   fetchOpsRoles,
@@ -357,7 +358,7 @@ export function opsRolesSectionHtml(
   return `<div class="gov-meta">${gatePill}
       <span class="pill">${normalized.count} filled · ${kinds.length} seats</span>
     </div>
-    <p class="muted gov-block-lede">Coordination labels only — never escrow signing, fund movement, or parameter changes. Reviewers vote; ⅔ of cast with quorum.</p>
+    <p class="muted gov-block-lede">Coordination labels only. These seats do not move funds or change parameters. Reviewers vote; ⅔ of cast with quorum.</p>
     <h3 class="gov-subhead">Seats</h3>
     ${seats}
     <h3 class="gov-subhead">Open ballots</h3>
@@ -525,10 +526,10 @@ type KhApplicationView = {
 
 const govApi = () => WORKERS_API.replace(/\/$/, "");
 
-export function governanceFootHtml(): string {
+export function governanceFootHtml(escrowOn = true): string {
   return `<p class="gov-foot muted">
         <a href="${href("/reviewer-responsibilities")}">Reviewer rules</a>
-        · <a href="${href("/keyholder-responsibilities")}">Keyholder responsibilities</a>
+        ${escrowOn ? `· <a href="${href("/keyholder-responsibilities")}">Keyholder responsibilities</a>` : ""}
         · <a href="${projectsHref()}">Browse projects</a>
       </p>`;
 }
@@ -666,7 +667,9 @@ export async function renderGovernance(
     </section>
   `);
 
-  const tab = initialGovTab();
+  const escrowOn = (await loadFundingRoute()) === "multisig";
+  let tab = initialGovTab();
+  if (!escrowOn && tab === "keyholders") tab = "roster";
   const [roster, decisions, removals, me] = await Promise.all([
     fetchReviewerRoster().catch(() => null),
     fetchOpenReviewDecisions().catch(() => [] as ReviewDecisionView[]),
@@ -689,7 +692,7 @@ export async function renderGovernance(
       <header class="gov-hero">
         <p class="about-eyebrow">Governance</p>
         <h1>Reviewers</h1>
-        <p class="lede">Reviewers vote on flagged deliverables. Eligible funders may remove earned reviewers. Earned reviewers may apply as keyholders.</p>
+        <p class="lede">Reviewers vote on flagged deliverables. Eligible funders may remove earned reviewers.${escrowOn ? " Earned reviewers may apply as keyholders." : ""}</p>
         ${statusStripHtml(me, user)}
         <div class="account-tabs gov-tabs" role="tablist" aria-label="Governance sections">
           <button type="button" class="account-tab ${tab === "roster" ? "active" : ""}" data-gov-tab="roster" role="tab" aria-selected="${tab === "roster"}">Roster${roster ? ` (${roster.count})` : ""}</button>
@@ -697,7 +700,7 @@ export async function renderGovernance(
           <button type="button" class="account-tab ${tab === "removals" ? "active" : ""}" data-gov-tab="removals" role="tab" aria-selected="${tab === "removals"}">Removals${removalCount ? ` (${removalCount})` : ""}</button>
           <button type="button" class="account-tab ${tab === "roles" ? "active" : ""}" data-gov-tab="roles" role="tab" aria-selected="${tab === "roles"}">Roles</button>
           <button type="button" class="account-tab ${tab === "reports" ? "active" : ""}" data-gov-tab="reports" role="tab" aria-selected="${tab === "reports"}">Reports</button>
-          <button type="button" class="account-tab ${tab === "keyholders" ? "active" : ""}" data-gov-tab="keyholders" role="tab" aria-selected="${tab === "keyholders"}">Keyholders</button>
+          ${escrowOn ? `<button type="button" class="account-tab ${tab === "keyholders" ? "active" : ""}" data-gov-tab="keyholders" role="tab" aria-selected="${tab === "keyholders"}">Keyholders</button>` : ""}
         </div>
       </header>
 
@@ -736,7 +739,7 @@ export async function renderGovernance(
         <div id="gov-reports-host"><p class="muted">Loading reports…</p></div>
       </section>
 
-      <section class="gov-block account-pane" data-gov-pane="keyholders" id="keyholders" ${tab === "keyholders" ? "" : "hidden"}>
+      ${escrowOn ? `<section class="gov-block account-pane" data-gov-pane="keyholders" id="keyholders" ${tab === "keyholders" ? "" : "hidden"}>
         <h2 class="gov-block-title">Keyholder elections</h2>
         <p class="muted gov-block-lede">Earned reviewers with a completed bounty elect new keyholders. Pass → pending attestation.</p>
         <div id="gov-kh-host">${khElectionsHtml(emptyKh.elections, emptyKh.applications, canElect)}</div>
@@ -744,9 +747,9 @@ export async function renderGovernance(
           <h3 class="gov-subhead">Apply</h3>
           ${khApplyFormHtml(Boolean(user), canElect)}
         </div>
-      </section>
+      </section>` : ""}
 
-      ${governanceFootHtml()}
+      ${governanceFootHtml(escrowOn)}
     </section>
   `);
 

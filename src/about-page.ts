@@ -40,7 +40,7 @@ function feesHtml(escrowOn: boolean): string {
   const want = new Set(
     escrowOn
       ? ["Platform fee", "Submission fee", "Opens for builders"]
-      : ["Submission fee", "Opens for builders"],
+      : ["Submission fee"],
   );
   const rows = ABOUT_PARAM_LABELS.filter((p) => want.has(p.label));
   if (!rows.length) return "";
@@ -291,7 +291,7 @@ export async function renderAbout(shell: AboutShell): Promise<void> {
       : "";
   const feesLede = escrowOn
     ? `Taken when a project is paid, not when you donate. <a href="${href("/parameters")}">All parameters</a> · <a href="${href("/terms")}">Terms</a>.`
-    : `A direct payment takes no platform fee. <a href="${href("/parameters")}">All parameters</a> · <a href="${href("/terms")}">Terms</a>.`;
+    : `New listings pay the builder. <a href="${href("/parameters")}">All parameters</a> · <a href="${href("/terms")}">Terms</a>.`;
 
   app.innerHTML = shell(`
     <section class="wrap-wide detail about-page">

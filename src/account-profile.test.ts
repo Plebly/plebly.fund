@@ -84,6 +84,19 @@ describe("account profile editor layout", () => {
     );
     expect(missing).toContain("payout-status");
     expect(missing).toMatch(/not set yet/i);
+    expect(missing).toMatch(/refunds and claim payouts/i);
     expect(missing).not.toContain("clear-payout-btn");
+
+    const direct = accountProfilePaneHtml(
+      user({
+        id: "github:2",
+        github: "bob",
+        username: "bob",
+      }),
+      null,
+      false,
+    );
+    expect(direct).toMatch(/apply to build/i);
+    expect(direct).not.toMatch(/refunds and claim payouts/i);
   });
 });

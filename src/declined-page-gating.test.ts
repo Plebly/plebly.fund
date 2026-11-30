@@ -173,6 +173,16 @@ describe("render helpers gate on status", () => {
     expect(onChainPanelHtml(row({ status: "completed" }))).toContain(ESCROW);
     expect(onChainPanelHtml(row({ status: "listed" }))).toContain(ESCROW);
   });
+
+  it("a listing that pays the builder omits the escrow index", async () => {
+    const { onChainPanelHtml } = await import("./proposal-ui");
+    expect(onChainPanelHtml(row({ status: "listed", escrow_index: 3 }))).toContain("Escrow index");
+    expect(
+      onChainPanelHtml(
+        row({ status: "listed", funding_route: "direct-builder", escrow_index: 3, pay_to_address: null }),
+      ),
+    ).not.toContain("Escrow index");
+  });
 });
 
 describe("declined detail page, first paint (claim view still loading)", () => {
@@ -413,5 +423,22 @@ describe("unknown or malformed catalog status (H2): 'Funding status unavailable.
       expect(html).not.toMatch(/isn.t accepting funds/i);
       expect(html).not.toContain("data-open-donate");
     }
+  });
+});
+
+describe("a listing that pays the builder", () => {
+  it("does not mount a refund form or a donor vote", async () => {
+    const direct = await renderPage(
+      row({ status: "refunding", funding_route: "direct-builder", balance_sats: 50_000 }),
+      null,
+    );
+    expect(direct.querySelector("#refund-panel")).toBeNull();
+    expect(direct.querySelector("#ballot-panel")).toBeNull();
+
+    const escrow = await renderPage(
+      row({ status: "refunding", funding_route: "multisig", balance_sats: 50_000 }),
+      null,
+    );
+    expect(escrow.querySelector("#refund-panel")).toBeTruthy();
   });
 });

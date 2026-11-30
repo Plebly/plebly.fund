@@ -7,6 +7,7 @@ import {
   bindDonatePanel,
   donateModalHtml,
   proposalReceiveAddress,
+  donateBalanceStatus,
   donatePanelHtml,
   endDonateProject,
   mountDonateChromeWhenEscrowKnown,
@@ -248,6 +249,7 @@ describe("proposal UI critical render helpers", () => {
   it("emits at most one banner when stall, funding window, and milestones could all fire", () => {
     const html = proposalLifecycleBannersHtml({
       status: "listed",
+      funding_route: "multisig",
       milestones: [],
       release_blocked_reason: "Keyholder stall",
       release_blocked_seats: [2],
@@ -291,6 +293,7 @@ describe("proposal UI critical render helpers", () => {
   it("stall banner prints seat numbers and no forced exit", () => {
     const html = proposalLifecycleBannersHtml({
       status: "completed",
+      funding_route: "multisig",
       milestones: [],
       release_blocked_reason: "Keyholder stall",
       release_blocked_seats: [1, 4],
@@ -358,6 +361,7 @@ describe("proposal UI critical render helpers", () => {
   it("lifecycle banners cover refunding with Funds copy", () => {
     const html = proposalLifecycleBannersHtml({
       status: "refunding",
+      funding_route: "multisig",
       milestones: [],
     } as Proposal);
     expect(html).toContain("Refunding");
@@ -367,14 +371,14 @@ describe("proposal UI critical render helpers", () => {
 
   it("lifecycle banners open contributor ballot for underfunded with escrow", () => {
     const withBal = proposalLifecycleBannersHtml(
-      { status: "underfunded", milestones: [] } as Proposal,
+      { status: "underfunded", funding_route: "multisig", milestones: [] } as Proposal,
       50_000,
     );
     expect(withBal).toContain("Vote open");
     expect(withBal).toContain("Donors are voting");
 
     const empty = proposalLifecycleBannersHtml(
-      { status: "underfunded", milestones: [] } as Proposal,
+      { status: "underfunded", funding_route: "multisig", milestones: [] } as Proposal,
       0,
     );
     expect(empty).toContain("Underfunded");
@@ -463,7 +467,11 @@ describe("proposal UI critical render helpers", () => {
     } as Proposal);
     expect(html).toContain("PAY THE BUILDER");
     expect(html).toContain("Signed by that address");
-    expect(html).toContain("This payment is final");
+    expect(html).toContain("Donors pay the builder");
+    expect(html).toContain("Save this payment id:");
+    expect(html).not.toContain("for refunds");
+    expect(html).toContain("Copied.");
+    expect(html).not.toContain("Deposits show once they confirm");
     expect(html).toContain("tb1qbuilder");
     expect(html).toContain('id="donate-link-txid"');
     expect(html).toContain("Link this payment");
@@ -481,7 +489,7 @@ describe("proposal UI critical render helpers", () => {
     } as Proposal);
     expect(withLn).toContain('id="donate-rail-lightning"');
     expect(withLn).toContain("builder@wallets.example");
-    expect(withLn).toContain("Plebly does not receive it");
+    expect(withLn).toContain("Pay the creator's Lightning Address");
     expect(withLn).toContain("data-creator-ln");
     document.body.innerHTML = withLn;
     await bindDonatePanel(document, {
@@ -949,6 +957,15 @@ describe("proposal UI critical render helpers", () => {
         milestones: [],
       } as Proposal),
     ).toBe("");
+    expect(
+      structuredFundingPanelHtml({
+        id: "PLEBLY-1",
+        escrow_address: "tb1qbuilder",
+        proposal_type: "bounty",
+        funding_route: "direct-builder",
+        milestones: [],
+      } as Proposal),
+    ).toBe("");
   });
 
   it("bindStructuredFunding does not fetch when the catalog says there is no structured record", async () => {
@@ -1410,5 +1427,21 @@ describe("proposal UI critical render helpers", () => {
     } as Proposal);
     expect(html).toContain("donate-modal");
     expect(html).toContain("tb1qtest");
+  });
+});
+
+describe("donate balance line", () => {
+  it("names escrow when the listing holds the coins", () => {
+    expect(donateBalanceStatus(20_000, 10_000, false)).toContain("escrow");
+    expect(donateBalanceStatus(10_000, 10_000, false)).toContain("Escrow balance");
+  });
+
+  it("names the builder when donors pay the builder", () => {
+    const added = donateBalanceStatus(20_000, 10_000, true);
+    expect(added).toContain("with the builder");
+    expect(added).not.toMatch(/escrow/i);
+    const same = donateBalanceStatus(10_000, 12_000, true);
+    expect(same).toBe("The builder's balance is now 10,000 sats.");
+    expect(same).not.toMatch(/escrow|refund/i);
   });
 });

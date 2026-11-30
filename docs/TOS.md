@@ -1,13 +1,13 @@
 # Terms of Service
 
-version: tos-2026-09-13  
-published_at: 2026-09-13T00:00:00.000Z
+version: tos-2026-11-29  
+published_at: 2026-11-29T00:00:00.000Z
 
 These terms describe how the operator of [plebly.fund](https://plebly.fund) coordinates public Bitcoin funding. They are not legal advice. They do not create a company, charity, partnership, or custody relationship. Process and numeric parameters are published on the site.
 
 ## 1. Coordinator, not custodian
 
-Plebly routes proposals, reviews, and unsigned PSBTs. It does not hold signing keys and does not sign release transactions. The Worker constructs unsigned PSBTs for keyholder review and signing, and cannot force a 3-of-5 spend. Donors send bitcoin to a published escrow address, or, when a listing says so, straight to the builder. A payment straight to the builder is final. Keyholders sign escrow releases offline.
+Plebly's server holds no keys. New listings pay the builder at the address on the listing. A listing stamped multisig, or a listing that already has an escrow address, keeps that pot. Keyholders sign those releases offline from an unsigned PSBT the Worker builds. The server holds no key for that spend.
 
 ## 2. Who accepts these terms
 
@@ -21,24 +21,25 @@ Reviewer votes, dissent, keyholder signing, and keyholder election votes require
 
 ## 3. Review is final
 
-Donors funded a published process, not a veto. Reviewers decide whether a deliverable meets the proposal. Keyholders do not re-try quality. A listed AI Reviewer, powered by BTCDecoded Intelligence, may analyze a deliverable against its spec. That analysis is advisory, does not vote, and never releases funds.
+Donors funded a published process, not a veto. Reviewers decide whether a deliverable meets the proposal. On an escrow listing, keyholders sign the release the reviewers approved. A listed AI Reviewer, powered by BTCDecoded Intelligence, may analyze a deliverable against its spec. That analysis is advisory and does not vote. It never releases funds.
 
-Standard `deliverable_confirm` votes are unpaid. The reviewer seat is earned by completing a bounty; that seat’s ordinary confirmations are unpaid duty. Dispute ballots (`second_review`, `listing_challenge`, `claim_extension`) are specified at 10,000 sats per yes/no vote from forfeited-bond accounting. That payout is **not live**.
+Standard `deliverable_confirm` votes are unpaid. The reviewer seat is earned by completing a bounty; that seat’s ordinary confirmations are unpaid duty. Dispute ballots (`second_review`, `listing_challenge`, `claim_extension`) are specified at 10,000 sats per yes/no vote from forfeited-bond accounting on an escrow listing. That payout is not enabled yet.
 
 ## 4. Fees
 
-- Proposal submission: 10,000 sats, exact, non-refundable, to the published fee address.
-- Claim bond: 10,000 sats to the same address. Refunded after `completed`. Forfeited on window expiry, checkpoint abandon, rebuttal expiry, final reject, or fraud.
-- Release: 3% platform + 2% keyholders of that month’s disbursed escrow set, with a 500,000 sat cap per signing keyholder, plus 1% to Bitcoin District Initiative on bounty structured-funding completions. No fee on donor or bond refunds. No fee on a payment straight to the builder.
-- Bounty refunds on this architecture go to a single pool address (next receive index on the published escrow descriptor), not per-donor claim-based refunds (replaces Q17 for bounty). Direct campaigns stay on the existing drip / per-donor model.
+- Listing fee: 10,000 sats, exact, to the published fee address. That fee stays at the fee address.
+- A listing that pays the builder pays the address on the listing. The listing fee is the charge on that path.
+- Escrow listings take a claim bond of 10,000 sats to the same fee address. Keyholders return it when the work is completed, and when an applicant is not awarded. The bond is forfeited when the claim window expires, a checkpoint is abandoned, a rebuttal expires, the claim is finally rejected, or the bond is fraudulent.
+- An escrow payout takes 3% platform and 2% keyholders of that month’s disbursed set, with a 500,000 sat cap per signing keyholder, plus 1% to Bitcoin District Initiative on bounty structured-funding completions. Donor refunds and bond returns on that route are 0%.
+- Bounty refunds on an escrow listing go to one pool address, the next receive index on the published escrow descriptor. Campaigns on the escrow route stay on the monthly drip.
 
 ## 5. Stall and replacement
 
-After reviewers approve, keyholders must sign a Worker-bound package. The stall clock starts at `disburse_ready`. Public notices use **seat numbers**, not names. Day 7: public log. Day 14: incident and site banner. Refusal or unavailability: 30-day descriptor notice, new 3-of-5, same package waits. Plebly cannot force the spend. 3-of-5 can still steal out of band; that residual is published.
+On an escrow listing, after reviewers approve, keyholders sign a Worker-built package. The stall clock starts at `disburse_ready`. Public notices use **seat numbers**. Day 7 is a public log. Day 14 is an incident and a site banner. Replacement is a 30-day descriptor notice, and the same package waits. A 3-of-5 quorum on that route can move the coins. That residual is published.
 
 ## 6. Break-glass
 
-`ALLOW_FORCE_OUTCOME` is an audited ops escape, not a donor veto. Unclaimed refunds stay claimable.
+`ALLOW_FORCE_OUTCOME` is an audited ops escape, not a donor veto. On an escrow listing, unclaimed refunds stay claimable.
 
 ## 7. Version changes
 

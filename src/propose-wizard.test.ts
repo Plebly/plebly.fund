@@ -149,8 +149,18 @@ describe("propose wizard validation", () => {
     expect(bad.ok).toBe(false);
     if (!bad.ok) {
       expect(bad.focus).toBe("target_sats");
-      expect(bad.error).toContain("claim floor");
+      expect(bad.error).toContain("at least");
       expect(bad.error).toContain(CLAIM_FLOOR_SATS.toLocaleString("en-US"));
+      expect(bad.error).not.toContain("claim floor");
+    }
+    const named = validateFundingTargetDraft(
+      { target_sats: 1 },
+      CLAIM_FLOOR_SATS,
+      { nameClaimFloor: true },
+    );
+    expect(named.ok).toBe(false);
+    if (!named.ok) {
+      expect(named.error).toContain("(claim floor)");
     }
     expect(
       validateFundingTargetDraft(

@@ -489,7 +489,7 @@ export function seoForRoute(
         title: "Parameters",
         description: escrowListingsOn()
           ? "Live Plebly fee percents, keyholder cap, and published keyholder xpubs."
-          : "New listings pay the builder. That payment is final and takes no fee.",
+          : "New listings pay the builder.",
         path: "/parameters",
       };
     case "terms":

@@ -15,6 +15,8 @@ import { isKnownProposalStatus } from "./types";
 import { isCatalogDonateBlocked } from "./next-action";
 import { CLAIM_FLOOR_SATS, WORKERS_API, isFundableStatus, lightningUiAllowed, mempoolWeb } from "./config";
 import { directGiftMeterHtml, sharedEscrowPendingHtml } from "./proposal-funding-bar";
+import { escrowListingsOn } from "./funding-route";
+import { listingPaysBuilder } from "./listing-route";
 import { loadListedProposals } from "./github";
 import { fetchLightningStatus } from "./lightning";
 import { safeCoverImageUrl } from "./media";
@@ -102,14 +104,22 @@ function networkBadgeHtml(): string {
   return `<span class="network-badge ${isSignet() ? "network-badge-test" : ""}">${isSignet() ? "Signet · test coins" : "Mainnet"}</span>`;
 }
 
-function excerptFromBody(body: string, max = 140): string {
+function cardPaysBuilder(p: Proposal): boolean {
+  return listingPaysBuilder(p);
+}
+
+function excerptFromBody(body: string, paysBuilder: boolean, max = 140): string {
   const text = body
     .replace(/^#+\s+.+$/gm, "")
     .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
     .replace(/[*_`>#-]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
-  if (!text) return "Open project. Donors pay the builder.";
+  if (!text) {
+    return paysBuilder
+      ? "Open project. Donors pay the builder."
+      : "Open project. Donors pay its escrow address.";
+  }
   return text.length > max ? `${text.slice(0, max - 1).trim()}…` : text;
 }
 
@@ -123,7 +133,7 @@ function landingHeroHtml(): string {
       <ul class="landing-facts">
         <li>Pay the builder</li>
         <li>Bounties &amp; campaigns</li>
-        <li>A gift is final</li>
+        <li>Public listings</li>
       </ul>
       ${signetHeroNoteHtml()}
       <div class="landing-cta-row">
@@ -165,7 +175,7 @@ function howItWorksHtml(): string {
     { title: "List", body: "a bounty or campaign" },
     { title: "Award", body: "a builder, or name an address" },
     { title: "Donate", body: "to that address" },
-    { title: "Pay", body: "the gift is final" },
+    { title: "Pay", body: "the builder" },
   ];
   return `<section class="landing-how landing-how-compact" aria-label="How it works">
     <div class="wrap-wide">
@@ -174,7 +184,11 @@ function howItWorksHtml(): string {
           (s) => `<li><strong>${escapeHtml(s.title)}</strong> ${escapeHtml(s.body)}</li>`,
         )
         .join("")}</ol>
-      <p class="landing-how-note">Funders get a window to flag the work, and reviewers vote only if it's flagged. Payment goes out monthly.</p>
+      <p class="landing-how-note">${
+        escrowListingsOn()
+          ? "Funders get a window to flag the work, and reviewers vote only if it's flagged. Payment goes out monthly."
+          : "Funders get a window to flag the work, and reviewers vote only if it's flagged. Donors pay the builder."
+      }</p>
     </div>
   </section>`;
 }
@@ -234,7 +248,7 @@ function discoverToolbarHtml(count: number): string {
           <option value="funded">Most funded</option>
           <option value="newest">Newest</option>
           <option value="updated">Recently updated</option>
-          <option value="floor">Closest to opening</option>
+          ${escrowListingsOn() ? `<option value="floor">Closest to opening</option>` : ""}
         </select>
       </label>
       <details class="discover-more">
@@ -256,8 +270,12 @@ function discoverToolbarHtml(count: number): string {
             <span class="sr-only">Filter by funding size</span>
             <select id="project-size-filter">
               <option value="all">Any funding</option>
-              <option value="below-floor">Not yet open</option>
-              <option value="at-floor">Open for builders</option>
+              ${
+                escrowListingsOn()
+                  ? `<option value="below-floor">Not yet open</option>
+              <option value="at-floor">Open for builders</option>`
+                  : ""
+              }
               <option value="overfunded">Overfunded</option>
             </select>
           </label>
@@ -292,7 +310,7 @@ function discoverToolbarHtml(count: number): string {
 
 /** Card meter (exported for tests). */
 export function progressHtml(p: Proposal, floor: number): string {
-  if (p.funding_route === "direct-builder") {
+  if (cardPaysBuilder(p)) {
     return directGiftMeterHtml(p.balance_sats, p.target_sats, "card");
   }
   const sharedPending = sharedEscrowPendingHtml(p, "card");
@@ -417,8 +435,10 @@ export function proposalCardHtml(
     : watching
       ? `<span class="project-card-watch">Watching</span>`
       : p.lightning_address
-        ? `<span class="project-card-ln" title="Donors can pay this Lightning Address. That payment is final.">Lightning</span>`
-        : lightningEnabled && p.escrow_address
+        ? `<span class="project-card-ln" title="Donors can pay this Lightning Address.">Lightning</span>`
+        : lightningEnabled &&
+            p.escrow_address &&
+            !listingPaysBuilder(p)
           ? `<span class="project-card-ln" title="Lightning settles into on-chain escrow">Lightning</span>`
           : "";
   const cover = safeCoverImageUrl(p.cover_image);
@@ -465,7 +485,7 @@ export function proposalCardHtml(
   return `
     <article class="project-card${rescue ? " is-rescue" : ""}">
       <div class="project-card-head">
-        ${statusPillHtml(status)}
+        ${statusPillHtml(status, listingPaysBuilder(p))}
         ${settleChip}
         ${typeBadge}
         ${endowmentBadge}
@@ -476,7 +496,7 @@ export function proposalCardHtml(
         <div class="project-card-body">
           ${rescueHtml}
           <h3>${escapeHtml(p.title)}</h3>
-          <p class="project-card-excerpt">${escapeHtml(excerptFromBody(p.body))}</p>
+          <p class="project-card-excerpt">${escapeHtml(excerptFromBody(p.body, cardPaysBuilder(p)))}</p>
           ${tagsHtml}
           ${progressHtml(p, floor)}
           ${updateHtml}
@@ -765,9 +785,13 @@ function bindDiscover(
       );
     }
     if (size === "below-floor") {
-      filtered = filtered.filter((p) => (p.balance_sats ?? 0) < floor);
+      filtered = filtered.filter(
+        (p) =>
+          !listingPaysBuilder(p) && (p.balance_sats ?? 0) < floor,
+      );
     } else if (size === "at-floor") {
       filtered = filtered.filter((p) => {
+        if (listingPaysBuilder(p)) return false;
         const bal = p.balance_sats ?? 0;
         return bal >= floor && !isPastFundingTarget(bal, p.target_sats);
       });
@@ -1155,7 +1179,11 @@ export async function renderHome(
       .sort((a, b) => (b.created_at || "").localeCompare(a.created_at || ""))
       .slice(0, 4);
     const gapTicker = app.querySelector("#gap-ticker");
-    if (gapTicker) gapTicker.innerHTML = gapTickerHtml(proposals, CLAIM_FLOOR_SATS);
+    if (gapTicker) {
+      gapTicker.innerHTML = escrowListingsOn()
+        ? gapTickerHtml(proposals, CLAIM_FLOOR_SATS)
+        : "";
+    }
     void bindActivityStrip(app);
     void bindMakerUpdateRail(app);
     void bindDonationsLive(app);

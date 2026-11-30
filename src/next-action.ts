@@ -6,6 +6,7 @@ import { sessionMatchesClaimer, sessionMatchesPendingClaim } from "./claimer-mat
 import { userMatchesProposer } from "./proposal-ui";
 import { closedFundsCopy } from "./donate-closed-note";
 import { STRUCTURED_FUNDING_KNOWN_STATES } from "./proposal-structured-funding";
+import { listingPaysBuilder } from "./listing-route";
 import { isKnownProposalStatus, type Proposal } from "./types";
 import { escapeHtml } from "./util";
 
@@ -68,6 +69,8 @@ export type NextAction = {
   /** Optional muted line under the sentence (e.g. listed-state explainer). */
   detail?: string;
   button: NextButton;
+  /** False when this listing collects no bond (direct pay). */
+  bond?: boolean;
   moreIds: NextMoreId[];
   doneAllocations?: { id: string; allocation_sats: number }[];
 };
@@ -234,11 +237,11 @@ export function isClaimViewDonateAllowed(claim: ClaimViewForDonate): boolean {
 
   // No claim-view escrow address: nothing to donate to. Must be a real,
   // non-blank string; a truthy non-string (123, {}, [addr]) never opens Donate.
-  if (claim.funding_route === "direct-builder" && claim.pay_to_verified !== true) {
+  if (listingPaysBuilder(claim) && claim.pay_to_verified !== true) {
     return false;
   }
   const directPay =
-    claim.funding_route === "direct-builder" &&
+    listingPaysBuilder(claim) &&
     claim.pay_to_verified === true &&
     Boolean(escrowAddressText(claim.pay_to_address));
   if (!directPay && !escrowAddressText(claim.escrow_address)) return false;
@@ -535,7 +538,7 @@ function resolveNextActionInner(input: NextActionInput): NextAction {
     }
   }
 
-  if (p.release_blocked_reason) {
+  if (p.release_blocked_reason && !listingPaysBuilder(p)) {
     const seats = (p.release_blocked_seats || [])
       .filter((n) => n >= 1 && n <= 5)
       .map((n) => `seat ${n}`);
@@ -560,12 +563,12 @@ function resolveNextActionInner(input: NextActionInput): NextAction {
   }
 
   if (isDirect(p)) {
-    if (p.funding_route === "direct-builder") {
+    if (listingPaysBuilder(p)) {
       if (status === "completed") {
         return { sentence: "Paid to the address on this listing.", button: null, moreIds };
       }
       if (p.pay_to_verified === true && isFundableStatus(status)) {
-        return { sentence: "Donate. The payment is final.", button: "donate", moreIds };
+        return { sentence: "Donate to the builder.", button: "donate", moreIds };
       }
       if (isFundableStatus(status)) {
         return {
@@ -616,11 +619,36 @@ function resolveNextActionInner(input: NextActionInput): NextAction {
   }
 
   if (status === "declined_fundable") {
+    if (listingPaysBuilder(p)) {
+      return {
+        sentence: "Listing declined. You can still pay the builder.",
+        button: "donate",
+        moreIds,
+      };
+    }
     return {
       sentence: "Listing declined. You can still fund.",
       button: "donate",
       moreIds,
     };
+  }
+
+  if (listingPaysBuilder(p)) {
+    if (
+      status === "refunding" ||
+      status === "redirected" ||
+      status === "redirect_pending" ||
+      status === "abandoned_vote"
+    ) {
+      return {
+        sentence: "Donors paid the builder.",
+        button: null,
+        moreIds,
+      };
+    }
+    if (status === "underfunded") {
+      return { sentence: "The gift window ended.", button: null, moreIds };
+    }
   }
 
   if (status === "refunding") {
@@ -678,6 +706,9 @@ function resolveNextActionInner(input: NextActionInput): NextAction {
         button: null,
         moreIds,
       };
+    }
+    if (listingPaysBuilder(p)) {
+      return { sentence: "Paid to the builder.", button: null, moreIds };
     }
     if (selectedBranchesSettled(claim)) {
       return { sentence: "Settled on-chain.", button: null, moreIds };
@@ -744,6 +775,9 @@ function resolveNextActionInner(input: NextActionInput): NextAction {
         doneAllocations: pendingDoneAllocations(claim),
       };
     }
+    if (bountySettled) {
+      return { sentence: "Bounty paid. Waiting on the proposer.", button: null, moreIds };
+    }
     const structured = structuredState(claim);
     if (isStructuredTerminalOrUnknown(structured)) {
       return {
@@ -752,10 +786,8 @@ function resolveNextActionInner(input: NextActionInput): NextAction {
         moreIds,
       };
     }
-    // Bounty settled: show "Bounty paid" BEFORE confirmed/awaiting_funds checks
-    // so settled donors on confirmed records see 'Bounty paid' (workers#41)
-    if (bountySettled) {
-      return { sentence: "Bounty paid. Waiting on the proposer.", button: null, moreIds };
+    if (listingPaysBuilder(p)) {
+      return { sentence: "Waiting on the proposer.", button: null, moreIds };
     }
     if (structured === "confirmed") {
       return {
@@ -784,6 +816,19 @@ function resolveNextActionInner(input: NextActionInput): NextAction {
       };
     }
     // bounty_settled: builder still gets deliverable, just no Donate (blocked via isClaimViewDonateAllowed)
+    if (bountySettled && !isBuilder) {
+      return { sentence: "Bounty paid. Waiting on the builder.", button: null, moreIds };
+    }
+    if (listingPaysBuilder(p)) {
+      if (isBuilder) {
+        return {
+          sentence: "Submit the work when it is done.",
+          button: "deliverable",
+          moreIds: ["checkpoint", "extension", "collab", "workboard"],
+        };
+      }
+      return { sentence: "Waiting on the builder.", button: null, moreIds };
+    }
     if (isBuilder) {
       return {
         sentence:
@@ -845,10 +890,16 @@ function resolveNextActionInner(input: NextActionInput): NextAction {
     status !== "claimable" &&
     frontmatter !== "claimable"
   ) {
-    if (p.funding_route === "direct-builder") {
-      const detail = "Donors pay the awarded builder. That payment is final.";
+    if (listingPaysBuilder(p)) {
+      const detail = "Donors pay the awarded builder.";
       if (user && !isProposer) {
-        return { sentence: "Apply with a bond.", detail, button: "apply", moreIds };
+        return {
+          sentence: "Apply to build this.",
+          detail,
+          button: "apply",
+          bond: false,
+          moreIds,
+        };
       }
       return { sentence: "Open for builders.", detail, button: null, moreIds };
     }
@@ -897,9 +948,13 @@ function resolveNextActionInner(input: NextActionInput): NextAction {
     }
     const mode = claimMode(p, input.apps);
     if (isProposer) {
+      const direct = listingPaysBuilder(p);
       return {
-        sentence:
-          mode === "first_bonded"
+        sentence: direct
+          ? mode === "first_bonded"
+            ? "First builder to apply wins."
+            : "Pick a builder."
+          : mode === "first_bonded"
             ? "First bonded builder wins."
             : "Pick a bonded builder.",
         button: null,
@@ -910,7 +965,15 @@ function resolveNextActionInner(input: NextActionInput): NextAction {
       return { sentence: "Application in.", button: null, moreIds };
     }
     if (user) {
-      return { sentence: "Apply with a bond.", button: "apply", moreIds };
+      return {
+        sentence:
+          listingPaysBuilder(p)
+            ? "Apply to build this."
+            : "Apply with a bond.",
+        button: "apply",
+        bond: listingPaysBuilder(p) ? false : undefined,
+        moreIds,
+      };
     }
     return { sentence: "Open for builders.", button: "donate", moreIds };
   }
@@ -936,7 +999,8 @@ export function nextActionPrimaryHtml(action: NextAction): string {
     return `<button type="button" class="btn" id="donate-open" data-open-donate>${btnWithIcon("bitcoin-sign", "Donate")}</button>`;
   }
   if (action.button === "apply") {
-    return `<button type="button" class="btn" id="builder-claim">${btnWithIcon("handshake", "Apply with bond")}</button>`;
+    const label = action.bond === false ? "Apply" : "Apply with bond";
+    return `<button type="button" class="btn" id="builder-claim">${btnWithIcon("handshake", label)}</button>`;
   }
   if (action.button === "deliverable") {
     return `<button type="button" class="btn" id="builder-deliverable">Submit deliverable</button>`;

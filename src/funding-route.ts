@@ -1,7 +1,7 @@
 import { WORKERS_API } from "./config";
 
 export const DIRECT_SITE_DESCRIPTION =
-  "Fund open Bitcoin work. New listings pay the builder. That payment is final. Plebly's server holds no keys.";
+  "Fund open Bitcoin work. New listings pay the builder. Plebly's server holds no keys.";
 
 export const ESCROW_SITE_DESCRIPTION =
   "Fund open Bitcoin work with publicly verifiable on-chain escrow. Plebly's server holds no keys.";

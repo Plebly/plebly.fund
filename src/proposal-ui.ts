@@ -15,8 +15,10 @@ import {
   loginChoicesHtml,
 } from "./auth";
 import { claimModeHeroChipHtml } from "./claim-mode-ui";
+import { listingPaysBuilder } from "./listing-route";
 import {
   GIFT_SESSION_CHANGED_COPY,
+  GIFT_SESSION_CHANGED_DIRECT_COPY,
   giftKey,
   linkGift,
   showGiftToast,
@@ -171,8 +173,12 @@ function donateSharedCountHtml(o: { signedIn: boolean; shared: boolean }): strin
  * Signed-out donors on a unique address only. A shared address has one note,
  * DONATE_SHARED_COUNT_COPY; signed-in donors see nothing here.
  */
-export function donateRefundRouteCopy(o: { signedIn: boolean; shared: boolean }): string | null {
-  if (o.signedIn || o.shared) return null;
+export function donateRefundRouteCopy(o: {
+  signedIn: boolean;
+  shared: boolean;
+  direct?: boolean;
+}): string | null {
+  if (o.signedIn || o.shared || o.direct) return null;
   return DONATE_SIGNED_OUT_UNIQUE_COPY;
 }
 
@@ -187,7 +193,7 @@ function donateEscrowHardLabelHtml(direct = false): string {
   const net = networkLabel();
   if (direct) {
     return `<p class="fee-pay-bond-label" id="donate-escrow-label">PAY THE BUILDER</p>
-    <p class="fee-pay-bond-contrast" id="donate-escrow-contrast">Send on <strong>${escapeHtml(net)}</strong>. Signed by that address. This payment is final. It is not held and cannot be refunded.</p>`;
+    <p class="fee-pay-bond-contrast" id="donate-escrow-contrast">Send on <strong>${escapeHtml(net)}</strong>. Signed by that address. Donors pay the builder.</p>`;
   }
   return `<p class="fee-pay-bond-label" id="donate-escrow-label">DONATE / ESCROW ADDRESS</p>
     <p class="fee-pay-bond-contrast" id="donate-escrow-contrast">Send any amount here on <strong>${escapeHtml(net)}</strong>. Not claim bond · not payout.</p>`;
@@ -235,7 +241,7 @@ function donatePayStepHtml(
   const direct = Boolean(opts?.direct);
   // One sign-in note per modal: the anonymous-credit line shows only when no
   // shared-count or refund-route note is on the pay step.
-  const noteOpts = { signedIn, shared: Boolean(opts?.shared) };
+  const noteOpts = { signedIn, shared: Boolean(opts?.shared), direct };
   const otherSignInNote =
     !endowment && Boolean(donateSharedCountCopy(noteOpts) || donateRefundRouteCopy(noteOpts));
   const head = `<div class="donate-panel-head">
@@ -259,7 +265,7 @@ function donatePayStepHtml(
     </div>`;
   const creatorLn = String(opts?.creatorLn || "").trim();
   const lnIntro = creatorLn
-    ? "Pay the creator's Lightning Address. That payment is final. Plebly does not receive it."
+    ? "Pay the creator's Lightning Address."
     : endowment
       ? "Pay now. Lands on-chain after the sweep (0.002 BTC min)."
       : "Pay now. Counts after the on-chain sweep (0.002 BTC min).";
@@ -316,14 +322,14 @@ function donatePayStepHtml(
             <button type="button" class="btn donate-copy" id="donate-copy" data-copy="${escapeHtml(addr)}">Copy address</button>
             <a class="btn ghost donate-wallet" id="donate-wallet" href="${escapeHtml(bitcoinUri(addr))}">Open wallet</a>
           </div>
-          ${escrowAddressCopiedHtml()}
+          ${escrowAddressCopiedHtml(direct ? "Copied." : undefined)}
           </div>
           <a class="donate-explorer-link" href="${escapeHtml(`${MEMPOOL_WEB}/address/${encodeURIComponent(addr)}`)}" target="_blank" rel="noreferrer noopener">View on explorer</a>
         </div>
       </div>
       <p class="donate-watch-hint muted" id="donate-watch-hint">${
         direct
-          ? "A payment to this address is final. Link the transaction after you send."
+          ? "Link the transaction after you send."
           : "Payment is detected automatically."
       }</p>
       ${
@@ -337,7 +343,11 @@ function donatePayStepHtml(
       </div>`
           : ""
       }
-      <p class="donate-watch-unavailable" id="donate-watch-unavailable" role="status" hidden>${DONATE_WATCH_UNAVAILABLE_COPY}</p>
+      <p class="donate-watch-unavailable" id="donate-watch-unavailable" role="status" hidden>${
+        direct
+          ? "Can't check deposits right now. If you've already sent, link the transaction. This page can't attach it to your account until then."
+          : DONATE_WATCH_UNAVAILABLE_COPY
+      }</p>
       <p class="donate-confirm-status" id="donate-confirm-status" aria-live="polite" hidden></p>
     </div>
 
@@ -381,7 +391,7 @@ function donatePayStepHtml(
           </div>
           <p class="donate-ln-status" id="donate-ln-status" aria-live="polite"></p>
           <div class="donate-ln-receipt" id="donate-ln-receipt" hidden>
-            <p class="donate-credit-seen">Save this payment id for refunds:</p>
+            <p class="donate-credit-seen">${direct ? "Save this payment id:" : "Save this payment id for refunds:"}</p>
             <code class="donate-address mono" id="donate-ln-swap-id"></code>
             <div class="donate-actions">
               <button type="button" class="btn" id="donate-ln-copy-swap">Copy swap id</button>
@@ -438,6 +448,23 @@ export {
 
 import { fundingBarTrackHtml } from "./proposal-funding-bar";
 import { refundSignHtml } from "./refund-sign";
+
+/** Confirmed-balance line in the donate panel. Escrow keeps the escrow word. */
+export function donateBalanceStatus(
+  balance: number,
+  previous: number,
+  direct = false,
+): string {
+  const delta = balance - previous;
+  if (delta > 0) {
+    return direct
+      ? `Confirmed · ${formatSats(delta)} added · ${formatSats(balance)} with the builder.`
+      : `Confirmed · ${formatSats(delta)} added · escrow ${formatSats(balance)}`;
+  }
+  return direct
+    ? `The builder's balance is now ${formatSats(balance)}.`
+    : `Escrow balance is now ${formatSats(balance)}.`;
+}
 
 /** Shown while the first UTXO read has failed: no credit promise, by design. */
 export const DONATE_WATCH_UNAVAILABLE_COPY =
@@ -499,7 +526,9 @@ function milestonesBanner(p: Proposal, balance?: number | null): string {
       return lifecycleBanner(
         "Milestones",
         overdue
-          ? "This project needs a milestone list before it can pay out."
+          ? listingPaysBuilder(p)
+            ? "This project still needs a milestone list."
+            : "This project needs a milestone list before it can pay out."
           : `Milestones due by ${formatDate(due)}`,
         overdue ? "lifecycle-warn" : "",
       );
@@ -516,7 +545,7 @@ export function proposalLifecycleBannersHtml(
   p: Proposal,
   balance?: number | null,
 ): string {
-  if (p.release_blocked_reason) {
+  if (p.release_blocked_reason && !listingPaysBuilder(p)) {
     const seats = (p.release_blocked_seats || [])
       .filter((n) => n >= 1 && n <= 5)
       .map((n) => `seat ${n}`);
@@ -528,7 +557,7 @@ export function proposalLifecycleBannersHtml(
     );
   }
   if (
-    p.funding_route === "direct-builder" &&
+    listingPaysBuilder(p) &&
     (String(p.status) === "abandoned_vote" ||
       String(p.status) === "underfunded" ||
       String(p.status) === "refunding" ||
@@ -536,8 +565,8 @@ export function proposalLifecycleBannersHtml(
       String(p.status) === "redirected")
   ) {
     return lifecycleBanner(
-      "Final",
-      "This listing pays the builder directly. A gift already sent is final and cannot be refunded or redirected.",
+      "Paid",
+      "Donors paid the builder.",
     );
   }
   if (String(p.status) === "abandoned_vote") {
@@ -675,7 +704,7 @@ export function proposalReceiveAddress(
     | undefined,
 ): string {
   if (!p) return "";
-  if (p.funding_route === "direct-builder") {
+  if (listingPaysBuilder(p)) {
     if (p.pay_to_verified !== true) return "";
     return String(p.pay_to_address || "").trim();
   }
@@ -687,7 +716,7 @@ export function donateModalHtml(
   opts?: { signedIn?: boolean },
 ): string {
   const unverified =
-    p.funding_route === "direct-builder" &&
+    listingPaysBuilder(p) &&
     p.pay_to_verified !== true &&
     Boolean(String(p.pay_to_address || "").trim());
   if (!unverified && !proposalReceiveAddress(p)) return "";
@@ -720,12 +749,12 @@ export function donatePanelHtml(
   p: Proposal,
   opts?: { signedIn?: boolean },
 ): string {
-  const direct = p.funding_route === "direct-builder";
+  const direct = listingPaysBuilder(p);
   if (direct && p.pay_to_verified !== true && p.pay_to_address) {
     return `<div class="donate-panel" id="donate"><p class="donate-lede">This pay-to is not shown. The signature does not match this listing.</p></div>`;
   }
   if (direct && !p.pay_to_address) {
-    return `<div class="donate-panel" id="donate"><p class="donate-lede">A pay-to address opens when a builder is awarded. A gift then goes to that builder. It is not held and cannot be refunded.</p></div>`;
+    return `<div class="donate-panel" id="donate"><p class="donate-lede">A pay-to address opens when a builder is awarded. Donors pay that builder.</p></div>`;
   }
   const addr = direct ? p.pay_to_address || "" : p.escrow_address || "";
   if (!addr) return "";
@@ -957,6 +986,9 @@ function setDonateCreditStatus(panel: Element, message: string | null, kind?: "o
 export const DONATE_LINK_REFUSED_COPY =
   "A new deposit was seen at this address, but this page couldn't link it to your account. If you sent it, it will be held in escrow once it confirms.";
 
+export const DONATE_LINK_REFUSED_DIRECT_COPY =
+  "A new deposit was seen at this address, but this page couldn't link it to your account. If you sent it, it is already with the builder.";
+
 function setDonateConfirmStatus(panel: Element, message: string | null, kind?: "ok" | "bad" | "live"): void {
   setDonateStatusEl(panel.querySelector<HTMLElement>("#donate-confirm-status"), message, kind);
 }
@@ -1173,6 +1205,7 @@ function bindDonateWizard(panel: Element, opts: DonateBindOpts): void {
               }
             : null,
         valueSats: utxo.value,
+        finalPayment: Boolean(opts.direct),
         onRetry: () => {
           if (mine()) setDonateConfirmStatus(panel, RECORD_RETRY_STATUS_COPY, "live");
         },
@@ -1190,7 +1223,10 @@ function bindDonateWizard(panel: Element, opts: DonateBindOpts): void {
       }
       if (linked === "session_changed") {
         // Sign-out or another account mid-link: neutral line, no Link button.
-        setDonateConfirmStatus(panel, GIFT_SESSION_CHANGED_COPY);
+        setDonateConfirmStatus(
+          panel,
+          opts.direct ? GIFT_SESSION_CHANGED_DIRECT_COPY : GIFT_SESSION_CHANGED_COPY,
+        );
         return;
       }
       if (!linked) {
@@ -1209,7 +1245,11 @@ function bindDonateWizard(panel: Element, opts: DonateBindOpts): void {
       // Never surface raw server text here ("already claimed by another
       // user", etc.): it can name another donor's state. Same line for
       // refusals, 5xx and network errors.
-      setDonateConfirmStatus(panel, DONATE_LINK_REFUSED_COPY, "bad");
+      setDonateConfirmStatus(
+        panel,
+        opts.direct ? DONATE_LINK_REFUSED_DIRECT_COPY : DONATE_LINK_REFUSED_COPY,
+        "bad",
+      );
       showClaimable([utxo]);
     }
   };
@@ -1263,7 +1303,11 @@ function bindDonateWizard(panel: Element, opts: DonateBindOpts): void {
       /* ignore */
     }
     claimWrap.hidden = false;
-    claimWrap.innerHTML = `<p class="donate-credit-seen">Save this receipt. Refunds need this outpoint and a signed proof of the payment.</p>
+    claimWrap.innerHTML = `<p class="donate-credit-seen">${
+      opts.direct
+        ? "Save this receipt. It identifies this payment."
+        : "Save this receipt. Refunds need this outpoint and a signed proof of the payment."
+    }</p>
       <ul class="donate-credit-utxos"><li>
         <span class="mono" title="${escapeHtml(outpoint)}">${escapeHtml(utxo.txid.slice(0, 12))}…:${utxo.vout}</span>
         <span>${escapeHtml(formatSats(utxo.value))}</span>
@@ -1343,7 +1387,6 @@ function bindDonateWizard(panel: Element, opts: DonateBindOpts): void {
           opts.onBalanceUpdate?.(balance);
           return;
         }
-        const delta = balance - previous;
         setWatchHintVisible(false);
         const statusEl = panel.querySelector<HTMLElement>("#donate-confirm-status");
         const alreadyLinked =
@@ -1351,9 +1394,7 @@ function bindDonateWizard(panel: Element, opts: DonateBindOpts): void {
         if (!alreadyLinked) {
           setDonateConfirmStatus(
             panel,
-            delta > 0
-              ? `Confirmed · ${formatSats(delta)} added · escrow ${formatSats(balance)}`
-              : `Escrow balance is now ${formatSats(balance)}.`,
+            donateBalanceStatus(balance, previous, Boolean(opts.direct)),
             "ok",
           );
         }
@@ -1953,7 +1994,7 @@ function bindCreatorLightning(
   if (loginEl) loginEl.hidden = !guest;
   if (feeEl) {
     feeEl.hidden = false;
-    feeEl.textContent = "Paid to the creator's Lightning Address. Plebly does not hold it.";
+    feeEl.textContent = "Paid to the creator's Lightning Address.";
   }
   if (createBtn && guest) {
     createBtn.disabled = true;
@@ -2558,7 +2599,8 @@ function donateReceiveAddress(
 ): string {
   if (!ctx) return "";
   const direct =
-    ctx.proposal?.funding_route === "direct-builder" || Boolean(ctx.panelOpts?.direct);
+    Boolean(ctx.proposal && listingPaysBuilder(ctx.proposal)) ||
+    Boolean(ctx.panelOpts?.direct);
   const verified = proposalReceiveAddress(
     direct && ctx.proposal
       ? { ...ctx.proposal, funding_route: "direct-builder" }
@@ -2699,7 +2741,7 @@ export async function ensureDonateModalMounted(
   ) => {
     const receive = proposalReceiveAddress(status);
     if (!receive) return;
-    const direct = status?.funding_route === "direct-builder";
+    const direct = listingPaysBuilder(status);
     const nextStatus =
       status?.state === "claimed" ||
       status?.state === "in_review" ||
@@ -2746,7 +2788,7 @@ export async function ensureDonateModalMounted(
       closeDonateModalWhenBlocked();
       return null;
     }
-    const directListing = status.funding_route === "direct-builder";
+    const directListing = listingPaysBuilder(status);
     const synthetic: DonateChromeContext = {
       root: document,
       proposal: {
@@ -3012,7 +3054,7 @@ export async function mountDonateChromeWhenEscrowKnown(
   opts?: { ignoreStatusGate?: boolean; claimStatus?: ClaimViewForDonate },
 ): Promise<boolean> {
   const directListing =
-    proposal.funding_route === "direct-builder" || Boolean(panelOpts.direct);
+    listingPaysBuilder(proposal) || Boolean(panelOpts.direct);
   if (directListing) panelOpts.direct = true;
   // A direct address has to come from the verified proposal. The options
   // address is only the escrow fallback.
@@ -3122,6 +3164,7 @@ export async function mountDonateChromeWhenEscrowKnown(
 export function onChainEscrowRowHtml(
   escrowAddress: string,
   label = "Escrow address",
+  copiedLine?: string,
 ): string {
   const addr = String(escrowAddress || "").trim();
   if (!addr) return "";
@@ -3136,7 +3179,7 @@ export function onChainEscrowRowHtml(
         <button type="button" class="copy-btn" data-escrow-copy="${escapeHtml(addr)}" title="Copy address">Copy</button>
       </span>
       ${escrowAddressSignetNoteHtml()}
-      ${escrowAddressCopiedHtml()}
+      ${escrowAddressCopiedHtml(copiedLine)}
     </div>
   </div>`;
 }
@@ -3149,18 +3192,18 @@ export function onChainPanelHtml(
 
   // Declined, voided, refunding, …: never show the escrow address.
   // A non-string or wrong-network address (bc1… on signet) never paints either.
-  if (p.funding_route === "direct-builder" && p.pay_to_verified !== true) {
+  if (listingPaysBuilder(p) && p.pay_to_verified !== true) {
     if (p.pay_to_address) {
       rows.push(
         `<p class="donate-lede">This pay-to is not shown. The signature does not match this listing.</p>`,
       );
     }
-  } else if (p.funding_route === "direct-builder" && p.pay_to_address) {
-    rows.push(onChainEscrowRowHtml(p.pay_to_address, "Pay the builder"));
+  } else if (listingPaysBuilder(p) && p.pay_to_address) {
+    rows.push(onChainEscrowRowHtml(p.pay_to_address, "Pay the builder", "Copied."));
   }
   const escrowText = escrowAddressText(p.escrow_address);
   if (
-    p.funding_route !== "direct-builder" &&
+    !listingPaysBuilder(p) &&
     escrowText &&
     escrowAddressMatchesNetwork(escrowText) &&
     !opts?.hideEscrow &&
@@ -3185,7 +3228,7 @@ export function onChainPanelHtml(
     </div>`);
   }
 
-  if (p.escrow_index != null) {
+  if (!listingPaysBuilder(p) && p.escrow_index != null) {
     rows.push(`<div class="onchain-row onchain-row-inline">
       <span class="onchain-label">Escrow index</span>
       <span class="onchain-inline-value">${escapeHtml(String(p.escrow_index))}</span>

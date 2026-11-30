@@ -5,7 +5,7 @@
  * view resolved.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { renderProposalPage } from "./proposal-page";
+import { proposalFundingDescription, renderProposalPage } from "./proposal-page";
 import type { Proposal } from "./types";
 
 const ESCROW = "tb1qhj27cegpek02g8g4peps0x7gqs0svvs888svyz";
@@ -110,5 +110,43 @@ describe("proposal page first paint: escrow row", () => {
     );
     expect(app.querySelector(".proposal-onchain #onchain-escrow-row")).not.toBeNull();
     expect(app.querySelector(".proposal-onchain")!.innerHTML).toContain(ESCROW);
+  });
+});
+
+describe("proposal funding description", () => {
+  it("says donors pay the builder on a direct stamp", () => {
+    expect(
+      proposalFundingDescription({
+        funding_route: "direct-builder",
+        escrow_address: ESCROW,
+      }),
+    ).toBe("Open Bitcoin project. Donors pay the builder.");
+  });
+
+  it("keeps the escrow sentence when an address has no stamp", () => {
+    expect(
+      proposalFundingDescription({
+        funding_route: undefined,
+        escrow_address: ESCROW,
+      }),
+    ).toBe("Open Bitcoin project. Donors pay its escrow address.");
+  });
+
+  it("keeps the escrow sentence on a multisig stamp", () => {
+    expect(
+      proposalFundingDescription({
+        funding_route: "multisig",
+        escrow_address: null,
+      }),
+    ).toBe("Open Bitcoin project. Donors pay its escrow address.");
+  });
+
+  it("says donors pay the builder when the listing has no stamp and no address", () => {
+    expect(
+      proposalFundingDescription({
+        funding_route: undefined,
+        escrow_address: null,
+      }),
+    ).toBe("Open Bitcoin project. Donors pay the builder.");
   });
 });

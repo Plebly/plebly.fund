@@ -161,7 +161,7 @@ function statsBodyHtml(
       <p class="lede">${
         escrowOn
           ? "Best-effort totals from public proposal files and on-chain escrow balances. Plebly's server does not hold spending keys or settle these funds."
-          : "Best-effort totals from public listings. A direct payment is already with the builder. Plebly's server does not hold those coins."
+          : "Best-effort totals from public listings. A payment on a listing goes to the builder."
       }</p>
     </header>
 

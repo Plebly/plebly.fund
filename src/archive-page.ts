@@ -3,6 +3,7 @@ import {
 } from "./completed-page";
 import { filterDeclinedProposals } from "./declined-page";
 import { listAllPublicProposals } from "./github";
+import { listingPaysBuilder } from "./listing-route";
 import { statusPillHtml } from "./proposal-ui";
 import { href, projectsHref, proposalHref } from "./router";
 import type { Proposal } from "./types";
@@ -32,7 +33,7 @@ function rowHtml(p: Proposal, opts?: { showClaimer?: boolean }): string {
       : "";
   return `<li class="declined-row">
     <a class="declined-title" href="${escapeHtml(link)}">${title}</a>
-    <span class="declined-meta">${statusPillHtml(p.status)}${
+    <span class="declined-meta">${statusPillHtml(p.status, listingPaysBuilder(p))}${
       p.id ? `<span class="mono muted">${escapeHtml(p.id)}</span>` : ""
     }${claimer}<span class="muted">Target ${target}</span></span>
   </li>`;

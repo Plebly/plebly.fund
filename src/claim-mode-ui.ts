@@ -13,6 +13,7 @@ export function showApplicationWindow(
   );
 }
 import { isOpenToClaim } from "./builder";
+import { listingPaysBuilder } from "./listing-route";
 import { CLAIM_FLOOR_SATS } from "./config";
 import type { Proposal } from "./types";
 import { escapeHtml } from "./util";
@@ -63,6 +64,7 @@ export type ClaimModeChipInput = Pick<
   | "claim_phase"
   | "claim_window_ends_at"
   | "claim_decision_ends_at"
+  | "funding_route"
 >;
 
 type ChipPayload = {
@@ -71,6 +73,8 @@ type ChipPayload = {
   endsAt?: string | null;
   chipKind?: "picks" | "auto" | "static";
   bonded?: number;
+  /** Countdown refresh keeps this word. Escrow chips say bonded. */
+  countWord?: "bonded" | "applied";
 };
 
 function chipPayload(
@@ -82,10 +86,14 @@ function chipPayload(
   if (!isOpenToClaim(p as Proposal, floor)) return null;
 
   const mode = String(p.claim_mode || "proposer_select");
+  const bond = !listingPaysBuilder(p);
+  const countWord = bond ? "bonded" : "applied";
   if (mode === "first_bonded") {
     return {
-      label: "First bonded",
-      title: "First builder who pays the claim bond wins",
+      label: bond ? "First bonded" : "First to apply",
+      title: bond
+        ? "First builder who pays the claim bond wins"
+        : "First builder to apply wins",
       chipKind: "static",
     };
   }
@@ -99,11 +107,14 @@ function chipPayload(
   if (phase === "grace" && p.claim_decision_ends_at && bonded != null && bonded > 0) {
     const left = deadlineChipLabel(p.claim_decision_ends_at, "auto", nowMs);
     return {
-      label: `${bonded} bonded · ${left}`,
-      title: "Decision grace — auto-awards earliest bond if no pick",
+      label: bond ? `${bonded} bonded · ${left}` : `${bonded} applied · ${left}`,
+      title: bond
+        ? "Decision grace — auto-awards earliest bond if no pick"
+        : "Decision grace — auto-awards the earliest applicant if no pick",
       endsAt: p.claim_decision_ends_at,
       chipKind: "auto",
       bonded,
+      countWord,
     };
   }
 
@@ -113,7 +124,9 @@ function chipPayload(
       bonded === 1 ? `1 applying · ${picks}` : `${bonded} applying · ${picks}`;
     return {
       label,
-      title: "Builders applied with bond; proposer picks",
+      title: bond
+        ? "Builders applied with bond; proposer picks"
+        : "Builders applied; proposer picks",
       endsAt: p.claim_window_ends_at,
       chipKind: "picks",
       bonded,
@@ -126,7 +139,9 @@ function chipPayload(
       total === 1 ? "1 applying" : `${total} applying`;
     return {
       label,
-      title: "Builders applied with bond; proposer picks",
+      title: bond
+        ? "Builders applied with bond; proposer picks"
+        : "Builders applied; proposer picks",
       chipKind: "static",
       bonded: total,
     };
@@ -135,7 +150,9 @@ function chipPayload(
   // No bonded applicants yet — don't surface a pick/auto countdown.
   return {
     label: "Open to apply",
-    title: "Builders apply with bond; proposer picks",
+    title: bond
+      ? "Builders apply with bond; proposer picks"
+      : "Builders apply; the proposer picks",
     chipKind: "static",
   };
 }
@@ -147,7 +164,7 @@ function chipSpanHtml(
 ): string {
   const data =
     payload.chipKind && payload.chipKind !== "static" && payload.endsAt
-      ? ` data-claim-chip="${escapeHtml(payload.chipKind)}" data-claim-ends-at="${escapeHtml(payload.endsAt)}" data-claim-bonded="${payload.bonded ?? 0}"`
+      ? ` data-claim-chip="${escapeHtml(payload.chipKind)}" data-claim-ends-at="${escapeHtml(payload.endsAt)}" data-claim-bonded="${payload.bonded ?? 0}" data-claim-count-word="${payload.countWord === "applied" ? "applied" : "bonded"}"`
       : "";
   const idAttr = id ? ` id="${escapeHtml(id)}"` : "";
   return `<span class="${className}"${idAttr} title="${escapeHtml(payload.title)}"${data}>${escapeHtml(payload.label)}</span>`;
@@ -192,10 +209,11 @@ export function refreshClaimModeChips(
       const kind = el.dataset.claimChip === "auto" ? "auto" : "picks";
       const endsAt = el.dataset.claimEndsAt || "";
       const bonded = Number(el.dataset.claimBonded || 0);
+      const word = el.dataset.claimCountWord === "applied" ? "applied" : "bonded";
       const left = deadlineChipLabel(endsAt, kind, nowMs);
       if (kind === "auto") {
         el.textContent =
-          bonded > 0 ? `${bonded} bonded · ${left}` : left;
+          bonded > 0 ? `${bonded} ${word} · ${left}` : left;
       } else if (bonded > 0) {
         el.textContent =
           bonded === 1 ? `1 applying · ${left}` : `${bonded} applying · ${left}`;

@@ -26,14 +26,14 @@ describe("tosStatus", () => {
 
   it("requires when missing", () => {
     expect(tosStatus(null, inGrace)).toBe("required");
-    expect(tosStatus({ tos_version: "tos-2026-09-13" }, inGrace)).toBe("current");
-    expect(tosStatus({ tos_version: "tos-2026-08-13" }, inGrace)).toBe("grace");
+    expect(tosStatus({ tos_version: "tos-2026-11-29" }, inGrace)).toBe("current");
+    expect(tosStatus({ tos_version: "tos-2026-09-13" }, inGrace)).toBe("grace");
   });
 
   it("ends the grace window for the previous version", () => {
-    expect(tosStatus({ tos_version: "tos-2026-08-13" }, graceEnd - 1)).toBe("grace");
-    expect(tosStatus({ tos_version: "tos-2026-08-13" }, graceEnd)).toBe("required");
-    expect(tosStatus({ tos_version: "tos-2026-09-13" }, graceEnd)).toBe("current");
+    expect(tosStatus({ tos_version: "tos-2026-09-13" }, graceEnd - 1)).toBe("grace");
+    expect(tosStatus({ tos_version: "tos-2026-09-13" }, graceEnd)).toBe("required");
+    expect(tosStatus({ tos_version: "tos-2026-11-29" }, graceEnd)).toBe("current");
   });
 });
 

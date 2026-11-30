@@ -41,8 +41,8 @@ export function escrowAddressSignetNoteHtml(): string {
 }
 
 /** Shown after a copy; hidden until then. */
-export function escrowAddressCopiedHtml(): string {
-  return `<p class="escrow-addr-copied" role="status" hidden>${escapeHtml(ESCROW_COPIED_LINE)}</p>`;
+export function escrowAddressCopiedHtml(line = ESCROW_COPIED_LINE): string {
+  return `<p class="escrow-addr-copied" role="status" hidden>${escapeHtml(line)}</p>`;
 }
 
 function escrowAddressStatusLine(from: Element): HTMLElement | null {

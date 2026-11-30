@@ -21,6 +21,7 @@ import { promptText } from "./confirm-modal";
 import { findListedProposalById, proposalFromMarkdown } from "./github";
 import { btnWithIcon } from "./icons";
 import { isSharedEscrow } from "./escrow-shared";
+import { listingPaysBuilder } from "./listing-route";
 import { addressBalanceSats, balanceAddressFor } from "./mempool";
 import { sharedEscrowPendingHtml } from "./proposal-funding-bar";
 import { renderMarkdown } from "./markdown";
@@ -485,6 +486,15 @@ function proposalSectionsHtml(markdown: string): string {
     .join("");
 }
 
+/** Fallback when the listing has no glance text. A direct stamp pays the builder. */
+export function proposalFundingDescription(
+  proposal: Pick<Proposal, "funding_route" | "escrow_address">,
+): string {
+  return listingPaysBuilder(proposal)
+    ? "Open Bitcoin project. Donors pay the builder."
+    : "Open Bitcoin project. Donors pay its escrow address.";
+}
+
 /** Problem, then Deliverable, then the body. Shown in the glance and used for SEO. */
 export function proposalGlanceExcerpt(
   proposal: Proposal,
@@ -604,10 +614,7 @@ export async function renderProposalPage(
     }
 
     const seoDescription =
-      proposalGlanceExcerpt(match) ||
-      (match.funding_route === "multisig"
-        ? "Open Bitcoin project. Donors pay its escrow address."
-        : "Open Bitcoin project. Donors pay the builder. That payment is final.");
+      proposalGlanceExcerpt(match) || proposalFundingDescription(match);
     const seoPath = match.id
       ? proposalStablePath(match.id)
       : `/proposal/${match.path.replace(/^proposals\//, "").replace(/\.md$/, "")}`;
@@ -692,6 +699,7 @@ export async function renderProposalPage(
       match.proposer_type,
     );
     const status = String(match.status);
+    const paysBuilder = listingPaysBuilder(match);
     // Finished projects: no "needs human review" AI box after the fact.
     const showAiCard = Boolean(match.ai_review) && !isFinishedStatus(status);
     const reviewParts = [
@@ -704,9 +712,12 @@ export async function renderProposalPage(
       status === "rejected" && match.id
         ? rebuttalPanelHtml(match.rebuttal_expires_at, match.rebuttal_reasoning)
         : "",
-      status === "refunding" ? refundRegisterHtml(match.id, Boolean(user)) : "",
-      status === "abandoned_vote" ||
-      (status === "underfunded" && (balance ?? 0) > 0)
+      !paysBuilder && status === "refunding"
+        ? refundRegisterHtml(match.id, Boolean(user))
+        : "",
+      !paysBuilder &&
+      (status === "abandoned_vote" ||
+        (status === "underfunded" && (balance ?? 0) > 0))
         ? ballotPanelHtml(match.id)
         : "",
     ]
@@ -717,10 +728,11 @@ export async function renderProposalPage(
         ? "In review"
         : status === "rejected"
           ? "Rebuttal"
-          : status === "refunding"
+          : !paysBuilder && status === "refunding"
             ? "Refund"
-            : status === "abandoned_vote" ||
-                (status === "underfunded" && (balance ?? 0) > 0)
+            : !paysBuilder &&
+                (status === "abandoned_vote" ||
+                  (status === "underfunded" && (balance ?? 0) > 0))
               ? "Donor vote"
               : showAiCard
                 ? "Review"
@@ -739,9 +751,9 @@ export async function renderProposalPage(
         <header class="proposal-hero">
           <div class="proposal-hero-top">
             <h1>${escapeHtml(match.title)}</h1>
-            ${statusPillHtml(status)}
+            ${statusPillHtml(status, paysBuilder)}
           </div>
-          ${projectOutcomeHtml(status)}
+          ${projectOutcomeHtml(status, null, paysBuilder)}
           <div class="proposal-hero-meta">
             ${byline}
             ${metaChipsHtml(match)}
@@ -751,7 +763,7 @@ export async function renderProposalPage(
         </header>
 
         ${
-          match.funding_route === "direct-builder"
+          paysBuilder
             ? directGiftMeterHtml(balance, match.target_sats, "detail")
             : match.escrow_address
               ? (sharedEscrowPendingHtml({ ...match, balance_sats: balance }, "detail") ??
@@ -852,7 +864,7 @@ export async function renderProposalPage(
     // so first-paint CTAs work before bindBuilderPanel fills claimStatusPromise.
     const donatePanelOpts = {
       address: receive,
-      direct: match.funding_route === "direct-builder",
+      direct: paysBuilder,
       proposalId: match.id,
       proposalPath: match.path,
       proposalTitle: match.title,

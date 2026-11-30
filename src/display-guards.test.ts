@@ -84,6 +84,7 @@ describe("home card guards", () => {
       status: "listed",
       proposal_type: "bounty",
       target_sats: 1_500_000,
+      funding_route: "multisig",
       escrow_address: null,
       escrow_shared: false,
       milestones: [],
@@ -116,6 +117,28 @@ describe("home card guards", () => {
     expect(host.textContent).toContain("Paid to the builder");
     expect(host.textContent).toContain("40,000 of 100,000 sats paid");
     expect(host.textContent).not.toMatch(/to open/);
+  });
+
+  it("an unstamped listing with no escrow address shows the paid gift", async () => {
+    const { progressHtml } = await import("./home-page");
+    const html = progressHtml(
+      card({ funding_route: undefined, escrow_address: null }),
+      10_000,
+    );
+    expect(html).toContain("Paid to the builder");
+    expect(html).not.toContain("to open");
+  });
+
+  it("an escrow address with no stamp still shows the amount to open", async () => {
+    const { progressHtml } = await import("./home-page");
+    const html = progressHtml(
+      card({
+        funding_route: undefined,
+        escrow_address: "tb1qescrow000000000000000000000000000000",
+      }),
+      10_000,
+    );
+    expect(html).toContain("4,000 of 10,000 sats to open");
   });
 
   it("still raising below open: 'X of Y sats to open'", async () => {
@@ -354,6 +377,7 @@ describe("still raising needs nobody on it (fundable status with a claimer)", ()
         path: "proposals/listed/PLEBLY-2026-099.md",
         title: "T",
         proposal_type: "bounty",
+        funding_route: "multisig",
         escrow_address: null,
         escrow_shared: false,
         milestones: [],

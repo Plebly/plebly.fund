@@ -25,9 +25,9 @@ describe("claimFloorShortfall", () => {
   it("sums sats needed for open projects below the floor", () => {
     const out = claimFloorShortfall(
       [
-        proposal({ status: "funding", balance_sats: 2_000 }),
-        proposal({ status: "listed", balance_sats: 8_000 }),
-        proposal({ status: "funding", balance_sats: 10_000 }),
+        proposal({ status: "funding", funding_route: "multisig", balance_sats: 2_000 }),
+        proposal({ status: "listed", funding_route: "multisig", balance_sats: 8_000 }),
+        proposal({ status: "funding", funding_route: "multisig", balance_sats: 10_000 }),
         proposal({ status: "claimed", balance_sats: 1_000, claimer: "alice" }),
         proposal({ status: "completed", balance_sats: 0 }),
       ],
@@ -80,7 +80,7 @@ describe("claimFloorShortfall", () => {
 describe("gapTickerHtml", () => {
   it("names the shortfall for a single project below the floor", () => {
     const html = gapTickerHtml(
-      [proposal({ status: "listed", balance_sats: 2_500, id: "one" })],
+      [proposal({ status: "listed", funding_route: "multisig", balance_sats: 2_500, id: "one" })],
       10_000,
     );
     expect(html).toContain("1 project still needs funding before applications open");
@@ -90,8 +90,8 @@ describe("gapTickerHtml", () => {
   it("uses plural funding copy when several projects are short", () => {
     const html = gapTickerHtml(
       [
-        proposal({ status: "listed", balance_sats: 2_000, id: "a" }),
-        proposal({ status: "funding", balance_sats: 8_000, id: "b" }),
+        proposal({ status: "listed", funding_route: "multisig", balance_sats: 2_000, id: "a" }),
+        proposal({ status: "funding", funding_route: "multisig", balance_sats: 8_000, id: "b" }),
       ],
       10_000,
     );
@@ -107,8 +107,10 @@ describe("landing marketing copy", () => {
     expect(html).toContain("Browse");
     expect(html).toContain("Start a project");
     expect(html).toContain("Pay the builder");
-    expect(html).toContain("A gift is final");
-    expect(html).toContain("Funders get a window to flag the work, and reviewers vote only if it's flagged. Payment goes out monthly.");
+    expect(html).toContain("Public listings");
+    expect(html).not.toContain("A gift is final");
+    expect(html).toContain("the builder");
+    expect(html).toContain("Funders get a window to flag the work, and reviewers vote only if it's flagged. Donors pay the builder.");
     expect(html).not.toContain("Reviewers check the work");
     expect(html).not.toContain("On-chain escrow");
     expect(html).not.toContain("5% when paid");
@@ -172,6 +174,59 @@ describe("shared escrow note", () => {
 });
 
 
+describe("proposal card excerpt", () => {
+  it("says donors pay the builder on a direct listing", () => {
+    const html = proposalCardHtml(
+      proposal({ status: "listed", funding_route: "direct-builder", body: "" }),
+      10_000,
+      false,
+      false,
+    );
+    expect(html).toContain("Donors pay the builder.");
+    expect(html).not.toContain("escrow address");
+  });
+
+  it("keeps the escrow sentence when an address has no stamp", () => {
+    const html = proposalCardHtml(
+      proposal({
+        status: "listed",
+        escrow_address: "tb1qescrow000000000000000000000000000000",
+        body: "",
+      }),
+      10_000,
+      false,
+      false,
+    );
+    expect(html).toContain("Donors pay its escrow address.");
+  });
+
+  it("keeps the builder sentence when a direct stamp also has an address", () => {
+    const html = proposalCardHtml(
+      proposal({
+        status: "listed",
+        funding_route: "direct-builder",
+        escrow_address: "tb1qescrow000000000000000000000000000000",
+        body: "",
+      }),
+      10_000,
+      false,
+      false,
+    );
+    expect(html).toContain("Donors pay the builder.");
+    expect(html).not.toContain("escrow address");
+  });
+
+  it("keeps the escrow sentence on a multisig stamp", () => {
+    const html = proposalCardHtml(
+      proposal({ status: "listed", funding_route: "multisig", body: "" }),
+      10_000,
+      false,
+      false,
+    );
+    expect(html).toContain("Donors pay its escrow address.");
+  });
+});
+
 describe("proposalCardHtml lightning badge", () => {
   it("marks listed projects when Lightning is live", () => {
     const html = proposalCardHtml(
@@ -184,7 +239,36 @@ describe("proposalCardHtml lightning badge", () => {
       false,
     );
     expect(html).toContain("project-card-ln");
-    expect(html).toContain("Lightning");
+    expect(html).toContain("Lightning settles into on-chain escrow");
+  });
+
+  it("keeps the escrow Lightning badge off a listing that pays the builder", () => {
+    const html = proposalCardHtml(
+      proposal({
+        status: "listed",
+        funding_route: "direct-builder",
+        escrow_address: "bc1qescrowxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      }),
+      10_000,
+      true,
+      false,
+    );
+    expect(html).not.toContain("on-chain escrow");
+    expect(html).not.toContain("project-card-ln");
+  });
+
+  it("shows a creator Lightning Address on a listing that pays the builder", () => {
+    const html = proposalCardHtml(
+      proposal({
+        status: "completed",
+        funding_route: "direct-builder",
+        lightning_address: "builder@example.com",
+      }),
+      10_000,
+      true,
+      false,
+    );
+    expect(html).toContain("Donors can pay this Lightning Address.");
   });
 
   it("hides the badge when Lightning is off", () => {

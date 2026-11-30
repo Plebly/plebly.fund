@@ -27,7 +27,11 @@ describe("lightning OpenNode copy", () => {
     const hint = lightningFeeHint({ status, mode: "project" });
     expect(hint).toContain("OpenNode 1%");
     expect(hint).toContain("207,000");
-    expect(hint).toContain("claim floor");
+    expect(hint).toContain("The claim floor counts this after that UTXO confirms.");
+    expect(hint).not.toContain("Not on the claim floor");
+    expect(
+      lightningFeeHint({ status, mode: "endowment" }),
+    ).not.toContain("claim floor");
     expect(
       lightningFeeHint({
         status,

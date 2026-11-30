@@ -8,6 +8,7 @@ import {
 } from "./config";
 import { STRUCTURED_FUNDING_KNOWN_STATES } from "./proposal-structured-funding";
 import { isKnownProposalStatus, type Proposal } from "./types";
+import { listingPaysBuilder } from "./listing-route";
 import { claimsProposalPath } from "./util";
 
 const API = () => WORKERS_API.replace(/\/$/, "");
@@ -294,6 +295,7 @@ export function isOpenToClaim(p: Proposal, floor = CLAIM_FLOOR_SATS): boolean {
   if (isTakenStatus(status) || isBlockedStatus(status) || p.claimer) return false;
   if (isCatalogVoided(p)) return false;
   if (!CLAIMABLE_STATUSES.has(status)) return false;
+  if (listingPaysBuilder(p)) return true;
   return (p.balance_sats ?? 0) >= floor;
 }
 
@@ -320,7 +322,7 @@ export function claimFloorShortfall(
     if (status === "completed" || status === "voided") continue;
     if (isDirectProposal(p)) continue;
     // Direct-builder bounties open for applications with no pot.
-    if (p.funding_route === "direct-builder") continue;
+    if (listingPaysBuilder(p)) continue;
     if (isTakenStatus(status) || isBlockedStatus(status) || p.claimer) continue;
     if (!stillAcceptingFunds(p) || isCatalogVoided(p)) continue;
     // Shared escrow with no confirmed own funding yet: not a 0-sat row.
@@ -743,7 +745,7 @@ export async function submitClaim(input: {
   lightning_address?: string;
   lightning_signature?: string;
   note?: string;
-  claim_bond_txid: string;
+  claim_bond_txid?: string;
   claimer_type?: "individual" | "org";
   org_login?: string;
   tos_ack?: boolean;

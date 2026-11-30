@@ -109,13 +109,18 @@ function earliestBondedLogin(apps: ClaimApplicationsResponse): string | null {
 function claimAppRowHtml(
   apps: ClaimApplicationsResponse,
   a: ClaimApplicationsResponse["applications"][number],
+  bondRequired = true,
 ): string {
   const bondPaid = a.bond_status === "bonded" || a.bond_status === "awarded";
-  const bond = bondPaid
+  const bond = !bondRequired
     ? a.claim_bond_txid
       ? html`<a class="claim-app-bond" href="${mempoolTxUrl(a.claim_bond_txid)}" target="_blank" rel="noreferrer">Bond paid</a>`
-      : html`<span class="claim-app-bond">Bond paid</span>`
-    : html`<span class="claim-app-bond is-pending">${a.bond_status.replace(/_/g, " ")}</span>`;
+      : raw("")
+    : bondPaid
+      ? a.claim_bond_txid
+        ? html`<a class="claim-app-bond" href="${mempoolTxUrl(a.claim_bond_txid)}" target="_blank" rel="noreferrer">Bond paid</a>`
+        : html`<span class="claim-app-bond">Bond paid</span>`
+      : html`<span class="claim-app-bond is-pending">${a.bond_status.replace(/_/g, " ")}</span>`;
   const showProposer =
     Boolean(apps.is_proposer) &&
     apps.claim_mode === "proposer_select" &&
@@ -148,10 +153,16 @@ function claimAppRowHtml(
 }
 
 /** Exported for unit tests (applicant list + proposer actions). */
-export function applicationsPanelHtml(apps: ClaimApplicationsResponse): string {
+export function applicationsPanelHtml(
+  apps: ClaimApplicationsResponse,
+  opts?: { bond?: boolean },
+): string {
+  const bond = opts?.bond !== false;
   const modeLabel =
     apps.claim_mode === "first_bonded"
-      ? "First bonded wins"
+      ? bond
+        ? "First bonded wins"
+        : "First to apply wins"
       : `Proposer picks · ${apps.claim_window_days}d window`;
   const bondedCount = Math.max(0, Number(apps.summary?.bonded) || 0);
   let timerHtml = raw("");
@@ -173,7 +184,7 @@ export function applicationsPanelHtml(apps: ClaimApplicationsResponse): string {
         ? html`<p class="claim-grace-note">Auto-awards <strong>@${earliest}</strong> unless you pick.</p>`
         : html`<p class="claim-grace-note muted">Auto-awards <strong>@${earliest}</strong> if no pick.</p>`;
     } else {
-      graceNote = html`<p class="claim-grace-note muted">Decision window open — no bonded applicants to auto-award.</p>`;
+      graceNote = html`<p class="claim-grace-note muted">Decision window open — ${bond ? "no bonded applicants to auto-award." : "no applicants to auto-award."}</p>`;
     }
   }
   const visible = apps.applications.filter((a) =>
@@ -181,7 +192,9 @@ export function applicationsPanelHtml(apps: ClaimApplicationsResponse): string {
   );
   const countLabel =
     bondedCount > 0
-      ? `${bondedCount} bonded`
+      ? bond
+        ? `${bondedCount} bonded`
+        : `${bondedCount} applied`
       : visible.length > 0
         ? `${visible.length}`
         : "";
@@ -196,7 +209,7 @@ export function applicationsPanelHtml(apps: ClaimApplicationsResponse): string {
   const rows =
     visible.length === 0
       ? empty
-      : html`<ul class="claim-app-list">${raw(visible.map((a) => claimAppRowHtml(apps, a)).join(""))}</ul>`;
+      : html`<ul class="claim-app-list">${raw(visible.map((a) => claimAppRowHtml(apps, a, bond)).join(""))}</ul>`;
   const countBadge = countLabel
     ? html`<span class="claim-apps-count mono">${countLabel}</span>`
     : raw("");

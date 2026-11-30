@@ -398,7 +398,7 @@ export async function renderPropose(ctx: ShellContext): Promise<void> {
                   : ""
               }</p>${
                 directBuilder
-                  ? `<p class="lede">New listings pay the builder. A gift is final and is not held.</p>`
+                  ? `<p class="lede">New listings pay the builder.</p>`
                   : ""
               }`
         }
@@ -479,18 +479,18 @@ export async function renderPropose(ctx: ShellContext): Promise<void> {
               <span>Proposal type</span>
               <label class="radio-row"><input type="radio" name="proposal_type" value="bounty" ${String(prefill?.proposal_type || "bounty") !== "direct" ? "checked" : ""} /><span><strong>Bounty</strong>: ${
                 directBuilder
-                  ? "builders apply with a bond. Donors pay the awarded builder. That payment is final."
+                  ? "builders apply. Donors pay the awarded builder."
                   : "builders apply with a bond and get paid after review"
               }</span></label>
               <label class="radio-row"><input type="radio" name="proposal_type" value="direct" ${String(prefill?.proposal_type) === "direct" ? "checked" : ""} /><span><strong>Campaign</strong>: ${
                 directBuilder
-                  ? "you name an address. Donors pay it. The payment is final and is not held."
+                  ? "you name an address. Donors pay it."
                   : "charity or cause — you receive donations, no builder claim"
               }</span></label>
             </fieldset>
             <fieldset class="field propose-pay-to" data-pay-to hidden>
               <span>Pay-to address</span>
-              <p class="field-hint">Donors pay this address. The payment is final and is not held. Use an address that no other listing uses.</p>
+              <p class="field-hint">Donors pay this address. Use an address that no other listing uses.</p>
               <input name="pay_to_address" class="mono" autocomplete="off" spellcheck="false" placeholder="${escapeHtml(bitcoinNetworkLabel() === "signet" ? "tb1q…" : "bc1q…")}" />
               <p class="field-hint">Sign this exact message with that address in Sparrow or Electrum. It includes this listing's id. Donors see the address only when the signature matches. Use a P2WPKH address.</p>
               <input type="hidden" name="reserved_proposal_id" value="" />
@@ -503,7 +503,7 @@ export async function renderPropose(ctx: ShellContext): Promise<void> {
               creatorLightningUiAllowed()
                 ? `<fieldset class="field propose-ln" data-ln-pay hidden>
               <span>Lightning Address <em class="optional">(optional)</em></span>
-              <p class="field-hint">Donors can also pay this address. That payment is final. Plebly does not receive it. Sign the message with the same pay-to address.</p>
+              <p class="field-hint">Donors can also pay this address. Sign the message with the same pay-to address.</p>
               <input name="lightning_address" class="mono" autocomplete="off" spellcheck="false" placeholder="you@wallet.com or lnurl1…" />
               <code class="mono" id="propose-ln-message"></code>
               <label>Lightning signature
@@ -526,10 +526,18 @@ export async function renderPropose(ctx: ShellContext): Promise<void> {
               <span>Who gets the claim</span>
               <label class="radio-row"><input type="radio" name="claim_mode" value="proposer_select"${
                 claimModeDefault !== "first_bonded" ? " checked" : ""
-              } /><span><strong>I pick</strong>: builders apply with bond for a window; you choose one. If you don’t, earliest bonded wins.</span></label>
+              } /><span><strong>I pick</strong>: ${
+                directBuilder
+                  ? "builders apply for a window; you choose one. If you don’t, the earliest applicant wins."
+                  : "builders apply with bond for a window; you choose one. If you don’t, earliest bonded wins."
+              }</span></label>
               <label class="radio-row"><input type="radio" name="claim_mode" value="first_bonded"${
                 claimModeDefault === "first_bonded" ? " checked" : ""
-              } /><span><strong>First bonded</strong>: first builder who pays the claim bond gets the exclusive claim.</span></label>
+              } /><span><strong>${directBuilder ? "First to apply" : "First bonded"}</strong>: ${
+                directBuilder
+                  ? "the first builder to apply gets the exclusive claim."
+                  : "first builder who pays the claim bond gets the exclusive claim."
+              }</span></label>
               <div class="claim-window-presets" data-claim-window-presets${
                 showApplicationWindow(
                   String(prefill?.proposal_type || "bounty"),
@@ -613,7 +621,11 @@ export async function renderPropose(ctx: ShellContext): Promise<void> {
             <label class="field">
               <span>Target funding <em class="optional">(optional)</em></span>
               <input name="target_sats" id="propose-target-sats" type="number" min="${CLAIM_FLOOR_SATS}" step="1" placeholder="e.g. 5000000" value="${prefill?.target_sats != null ? escapeHtml(String(prefill.target_sats)) : ""}" />
-              <span class="field-hint">Optional. If set, minimum is ${CLAIM_FLOOR_SATS.toLocaleString("en-US")} sats (claim floor). Targets ≥ 1,000,000 sats require at least one milestone.</span>
+              <span class="field-hint">${
+                directBuilder
+                  ? `Optional. If set, minimum is ${CLAIM_FLOOR_SATS.toLocaleString("en-US")} sats. Targets ≥ 1,000,000 sats require at least one milestone.`
+                  : `Optional. If set, minimum is ${CLAIM_FLOOR_SATS.toLocaleString("en-US")} sats (claim floor). Targets ≥ 1,000,000 sats require at least one milestone.`
+              }</span>
             </label>
           </fieldset>
           ${milestoneEditorSectionHtml()}
@@ -1080,6 +1092,7 @@ export async function renderPropose(ctx: ShellContext): Promise<void> {
       const targetOk = validateFundingTargetDraft(
         { target_sats },
         CLAIM_FLOOR_SATS,
+        { nameClaimFloor: !directBuilder },
       );
       if (!targetOk.ok) return showNamedFieldErrors(targetOk.errors);
       const drafts = collectMilestoneDrafts(milestonesList);
@@ -1693,6 +1706,7 @@ export async function renderPropose(ctx: ShellContext): Promise<void> {
     const targetOk = validateFundingTargetDraft(
       { target_sats },
       CLAIM_FLOOR_SATS,
+      { nameClaimFloor: !directBuilder },
     );
     if (!targetOk.ok) {
       setWizardStep("funding");
@@ -1829,7 +1843,7 @@ export async function renderPropose(ctx: ShellContext): Promise<void> {
           focusControl(
             setControlFieldError(
               payInput,
-              `Enter an on-chain ${bitcoinNetworkLabel()} address. Donors pay it, and the payment is final.`,
+              `Enter an on-chain ${bitcoinNetworkLabel()} address. Donors pay it.`,
             ) || payInput,
           );
           return;
@@ -1909,10 +1923,10 @@ export async function renderPropose(ctx: ShellContext): Promise<void> {
           body:
             proposal_type === "direct"
               ? directBuilder
-                ? "Your campaign is live. Donors pay the address you gave. That payment is final."
+                ? "Your campaign is live. Donors pay the address you gave."
                 : "Your campaign is live. Open the page to receive donations."
               : directBuilder
-                ? "Your bounty is live. A pay-to address opens when a builder is awarded. A gift is final."
+                ? "Your bounty is live. A pay-to address opens when a builder is awarded. Donors pay that builder."
                 : "Your bounty is live. Open the project page to donate to escrow.",
           backHref: listedPath
             ? proposalHref(listedPath, listedId)

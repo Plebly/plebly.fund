@@ -1,4 +1,5 @@
 import { isSharedEscrow } from "./escrow-shared";
+import { listingPaysBuilder } from "./listing-route";
 import {
   acceptClaimApplication,
   acceptClaimCollaboratorInvite,
@@ -181,8 +182,9 @@ export function payoutStatusCardHtml(s: PayoutStatus): string {
   </section>`;
 }
 
-function claimBtnHtml(disabled = false): string {
-  return `<button type="button" class="btn" id="builder-claim"${disabled ? " disabled" : ""}>${btnWithIcon("handshake", "Apply with bond")}</button>`;
+function claimBtnHtml(disabled = false, direct = false): string {
+  const label = direct ? "Apply" : "Apply with bond";
+  return `<button type="button" class="btn" id="builder-claim"${disabled ? " disabled" : ""}>${btnWithIcon("handshake", label)}</button>`;
 }
 
 function mempoolTxUrl(txid: string): string {
@@ -200,9 +202,9 @@ export function builderPanelHtml(
     user,
   });
   const isDirect = String(p.proposal_type || "bounty") === "direct";
-  const directPay = p.funding_route === "direct-builder";
+  const directPay = listingPaysBuilder(p);
   const payoutLede = directPay
-    ? "Donors pay this address if you are awarded. That payment is final and is not held. Bond refunds still come back here. Not the fee/bond pay address."
+    ? "Donors pay this address if you are awarded."
     : "One destination for bond refunds and, if you win and finish, escrow payout. Not the fee/bond pay address.";
   // Claim-view-first: suppress Donate button at first paint — claim view hasn't loaded yet.
   // The Donate button will be added after claim check passes in bindBuilderPanel.
@@ -238,9 +240,9 @@ export function builderPanelHtml(
       <div class="site-modal-backdrop" data-close-claim tabindex="-1" aria-hidden="true"></div>
       <div class="site-modal-card builder-claim-card" role="dialog" aria-modal="true" aria-labelledby="claim-modal-title">
         <button type="button" class="site-modal-close" id="claim-close" aria-label="Close">${solidIcon("xmark")}</button>
-        <h3 id="claim-modal-title">Apply with bond</h3>
+        <h3 id="claim-modal-title">${directPay ? "Apply" : "Apply with bond"}</h3>
         <p id="claim-modal-step" class="builder-claim-hint muted">Step 1 of 4 — Who</p>
-        <p id="claim-modal-awareness" class="builder-claim-hint">Review current applicants before paying the bond.</p>
+        <p id="claim-modal-awareness" class="builder-claim-hint">${directPay ? "Review current applicants before you apply." : "Review current applicants before paying the bond."}</p>
 
         <div class="claim-modal-section" id="claim-step-who">
           <fieldset class="field">
@@ -264,7 +266,10 @@ export function builderPanelHtml(
             ${payoutLede}
           </p>
 
-          <div class="claim-refund-rules" role="group" aria-label="Bond refund conditions">
+          ${
+            directPay
+              ? ""
+              : `<div class="claim-refund-rules" role="group" aria-label="Bond refund conditions">
             <section class="claim-refund-rules-col" aria-labelledby="claim-refund-when-title">
               <h5 class="claim-refund-rules-title" id="claim-refund-when-title">Bond returned</h5>
               <ul class="claim-refund-list claim-refund-list-yes">
@@ -282,7 +287,8 @@ export function builderPanelHtml(
                 <li>Final reject / rebuttal ends</li>
               </ul>
             </section>
-          </div>
+          </div>`
+          }
 
           <fieldset class="claim-refund-rail" id="claim-payout-rail">
             <legend class="claim-refund-legend" id="claim-rail-legend">Receive via</legend>
@@ -297,7 +303,7 @@ export function builderPanelHtml(
             <p class="claim-refund-dest-hint muted" id="claim-ln-rail-note">
               ${
                 directPay
-                  ? "Donors pay this address on-chain if you are awarded. That payment is final. Use a P2WPKH address."
+                  ? "Donors pay this address on-chain if you are awarded. Use a P2WPKH address."
                   : "Bounty payouts must be an on-chain address so they can be baked into a presigned PSBT. Lightning Address and LNURL are for Direct campaigns only."
               }
             </p>
@@ -333,7 +339,7 @@ export function builderPanelHtml(
               ? `<div class="claim-refund-dest" id="claim-ln-sign">
             <label class="donate-amount-label" for="claim-ln-address">Lightning Address (optional)</label>
             <input id="claim-ln-address" class="donate-amount mono" type="text" autocomplete="off" spellcheck="false" placeholder="you@wallet.com or lnurl1…" />
-            <p class="claim-refund-dest-hint muted">Donors can also pay this address if you are awarded. That payment is final. Plebly does not receive it. Sign the message with the same on-chain address.</p>
+            <p class="claim-refund-dest-hint muted">Donors can also pay this address if you are awarded. Sign the message with the same on-chain address.</p>
             <code class="mono" id="claim-ln-message"></code>
             <label class="donate-amount-label" for="claim-ln-signature">Lightning signature</label>
             <textarea id="claim-ln-signature" class="donate-amount mono" rows="3" autocomplete="off" spellcheck="false"></textarea>
@@ -345,7 +351,11 @@ export function builderPanelHtml(
 
           <label class="claim-refund-ack" for="claim-payout-ack">
             <input type="checkbox" id="claim-payout-ack" />
-            <span id="claim-payout-ack-label">I control this destination and can receive the refund or payout.</span>
+            <span id="claim-payout-ack-label">${
+              directPay
+                ? `I control this on-chain address and can receive on ${networkLabel()}.`
+                : "I control this destination and can receive the refund or payout."
+            }</span>
           </label>
         </div>
 
@@ -641,7 +651,7 @@ export async function bindBuilderPanel(
   {
     const earlyOpts = {
       address: proposalReceiveAddress(opts.proposal),
-      direct: opts.proposal.funding_route === "direct-builder",
+      direct: listingPaysBuilder(opts.proposal),
       proposalId: opts.proposal.id,
       proposalPath: opts.proposal.path,
       proposalTitle: opts.proposal.title,
@@ -825,15 +835,18 @@ export async function bindBuilderPanel(
   }
 
   let params: ClaimParams = {
-    claim_bond_sats: CLAIM_BOND_SATS,
+    claim_bond_sats:
+      listingPaysBuilder(opts.proposal) ? 0 : CLAIM_BOND_SATS,
     max_active_claims: 1,
     reclaim_cooldown_days: 30,
     checkpoint_day: 45,
     checkpoint_grace_days: 7,
     fee_address: null,
   };
+  const directListing = listingPaysBuilder(opts.proposal);
   try {
-    params = await fetchClaimParams();
+    const fetched = await fetchClaimParams();
+    params = directListing ? { ...fetched, claim_bond_sats: 0 } : fetched;
   } catch {
     /* defaults */
   }
@@ -949,18 +962,24 @@ export async function bindBuilderPanel(
     }
     const ackLabel = panel.querySelector("#claim-payout-ack-label");
     if (ackLabel) {
+      const paysBuilder = listingPaysBuilder(opts.proposal);
       ackLabel.textContent =
         rail === "lightning"
-          ? "I control this Lightning destination and can receive the refund or payout."
-          : `I control this on-chain address and can receive on ${networkLabel()}.`;
+          ? paysBuilder
+            ? "I control this Lightning destination."
+            : "I control this Lightning destination and can receive the refund or payout."
+          : paysBuilder
+            ? `I control this on-chain address and can receive on ${networkLabel()}.`
+            : "I control this destination and can receive the refund or payout.";
     }
   };
 
   const showClaimStep = async (step: ClaimWizardStep) => {
     claimStep = step;
+    const bondOff = params.claim_bond_sats === 0;
     if (stepWho) stepWho.hidden = step !== "who";
     if (stepRefund) stepRefund.hidden = step !== "refund";
-    if (bondSlot) bondSlot.hidden = step !== "bond" && step !== "submit";
+    if (bondSlot) bondSlot.hidden = bondOff || (step !== "bond" && step !== "submit");
     if (finalize) finalize.hidden = step !== "submit";
     if (claimConfirm) claimConfirm.hidden = step !== "submit";
     if (claimNext) {
@@ -970,29 +989,37 @@ export async function bindBuilderPanel(
     }
     if (claimBack) claimBack.hidden = step === "who";
     if (stepLabel) {
-      const labels: Record<ClaimWizardStep, string> = {
-        who: "Step 1 of 4 — Who",
-        refund: "Step 2 of 4 — Refund readiness",
-        bond: "Step 3 of 4 — Pay bond",
-        submit: "Step 4 of 4 — Submit",
-      };
+      const labels: Record<ClaimWizardStep, string> = bondOff
+        ? {
+            who: "Step 1 of 3 — Who",
+            refund: "Step 2 of 3 — Where you get paid",
+            bond: "Step 2 of 3 — Where you get paid",
+            submit: "Step 3 of 3 — Submit",
+          }
+        : {
+            who: "Step 1 of 4 — Who",
+            refund: "Step 2 of 4 — Refund readiness",
+            bond: "Step 3 of 4 — Pay bond",
+            submit: "Step 4 of 4 — Submit",
+          };
       stepLabel.textContent = labels[step];
     }
     const awareness = panel.querySelector("#claim-modal-awareness");
     if (awareness && step === "refund") {
-      awareness.textContent =
-        opts.proposal.funding_route === "direct-builder"
-          ? "Set where your bond comes back — and where donors pay you if you are awarded. That payment is final."
-          : "Set where your bond comes back — and where you get paid if you finish.";
+      awareness.textContent = bondOff
+        ? "Set where donors pay you if you are awarded."
+        : "Set where your bond comes back — and where you get paid if you finish.";
     } else if (awareness && step === "who") {
-      awareness.textContent =
-        "Review current applicants before paying the bond.";
+      awareness.textContent = bondOff
+        ? "Review current applicants before you apply."
+        : "Review current applicants before paying the bond.";
     } else if (awareness && step === "bond") {
       awareness.textContent =
         "Pay the claim bond on-chain. Refunds go to the destination from the previous step.";
     } else if (awareness && step === "submit") {
-      awareness.textContent =
-        "Confirm the bond txid and submit your application.";
+      awareness.textContent = bondOff
+        ? "Submit your application."
+        : "Confirm the bond txid and submit your application.";
     }
     const payoutHint = panel.querySelector("#claim-payout-hint");
     if (step === "refund" && payoutHint) {
@@ -1004,12 +1031,12 @@ export async function bindBuilderPanel(
         )?.value === "org";
       payoutHint.textContent = orgApply
         ? "Saved on this org application (not your personal Account payout)."
-        : opts.proposal.funding_route === "direct-builder"
-          ? "Donors pay this address if you are awarded. That payment is final and is not held. Bond refunds still come back here. Not the fee/bond pay address."
+        : bondOff
+          ? "Donors pay this address if you are awarded."
           : "Claim bond refund and, if you finish, the monthly escrow payout. Not the fee/bond pay address.";
       syncPayoutRailUi();
     }
-    if (step === "bond" || step === "submit") {
+    if (!bondOff && (step === "bond" || step === "submit")) {
       if (!bondSlot?.querySelector("#claim-bond")) {
         await mountClaimFeePay();
       }
@@ -1072,7 +1099,10 @@ export async function bindBuilderPanel(
         const login = app?.claimer_login || "this applicant";
         const ok = await confirmAction({
           title: "Award claim?",
-          body: `Award @${login}? Their bond stays locked until completion; other bonded applicants become refundable. This cannot be undone from the UI.`,
+          body:
+            listingPaysBuilder(opts.proposal)
+              ? `Award @${login}? Other applicants are closed. This cannot be undone from the UI.`
+              : `Award @${login}? Their bond stays locked until completion; other bonded applicants become refundable. This cannot be undone from the UI.`,
           confirmLabel: "Award",
         });
         if (!ok) return;
@@ -1096,9 +1126,12 @@ export async function bindBuilderPanel(
         if (!id) return;
         const app = apps.applications.find((a) => a.id === id);
         const login = app?.claimer_login || "this applicant";
+        const directListing = listingPaysBuilder(opts.proposal);
         const ok = await confirmAction({
           title: "Reject applicant?",
-          body: `Reject @${login}? Their bond becomes refundable. This cannot be undone from the UI.`,
+          body: directListing
+            ? `Reject @${login}? This cannot be undone from the UI.`
+            : `Reject @${login}? Their bond becomes refundable. This cannot be undone from the UI.`,
           confirmLabel: "Reject",
           danger: true,
         });
@@ -1111,9 +1144,11 @@ export async function bindBuilderPanel(
           });
           setMsg(
             msg,
-            `Applicant rejected; bond refundable under ${fundsAccountLinkHtml()}.`,
+            directListing
+              ? "Applicant rejected."
+              : `Applicant rejected; bond refundable under ${fundsAccountLinkHtml()}.`,
             "success",
-            { html: true },
+            directListing ? undefined : { html: true },
           );
           await refreshStatus();
         } catch (e) {
@@ -1126,9 +1161,12 @@ export async function bindBuilderPanel(
       btn.addEventListener("click", async () => {
         const id = btn.dataset.withdrawApp;
         if (!id) return;
+        const directListing = listingPaysBuilder(opts.proposal);
         const ok = await confirmAction({
           title: "Withdraw application?",
-          body: "Your bond becomes refundable to the address you set at apply.",
+          body: directListing
+            ? "This application is closed."
+            : "Your bond becomes refundable to the address you set at apply.",
           confirmLabel: "Withdraw",
           danger: true,
         });
@@ -1221,9 +1259,11 @@ export async function bindBuilderPanel(
           }
           setMsg(
             msg,
-            `Application withdrawn; bond refundable — track it under ${fundsAccountLinkHtml()}.`,
+            listingPaysBuilder(opts.proposal)
+              ? "Application withdrawn."
+              : `Application withdrawn; bond refundable — track it under ${fundsAccountLinkHtml()}.`,
             "success",
-            { html: true },
+            listingPaysBuilder(opts.proposal) ? undefined : { html: true },
           );
           await refreshStatus();
         } catch (e) {
@@ -1408,7 +1448,7 @@ export async function bindBuilderPanel(
       }
       const mergedProposal = applyClaimStatusToProposal(opts.proposal, status);
       Object.assign(opts.proposal, mergedProposal);
-      const directListing = opts.proposal.funding_route === "direct-builder";
+      const directListing = listingPaysBuilder(opts.proposal);
       const donatePanelOpts = {
         address: proposalReceiveAddress(opts.proposal),
         direct: directListing,
@@ -1479,9 +1519,11 @@ export async function bindBuilderPanel(
           stepper.outerHTML = proposalStepperHtml(mergedProposal);
         }
         const outcomeHost = document.querySelector("#proposal-outcome");
+        const paysBuilder = listingPaysBuilder(mergedProposal);
         const outcomeHtml = projectOutcomeHtml(
           String(mergedProposal.status || ""),
           status.shipped_by,
+          paysBuilder,
         );
         if (outcomeHost && outcomeHtml) outcomeHost.outerHTML = outcomeHtml;
         else if (outcomeHost && !outcomeHtml) outcomeHost.remove();
@@ -1496,7 +1538,10 @@ export async function bindBuilderPanel(
         const pillHost = document.querySelector(".proposal-hero-top");
         if (pillHost) {
           const prev = pillHost.querySelector(".pill-status");
-          const next = statusPillHtml(String(mergedProposal.status || ""));
+          const next = statusPillHtml(
+            String(mergedProposal.status || ""),
+            paysBuilder,
+          );
           if (prev && next) prev.outerHTML = next;
           else if (prev && !next) prev.remove();
           else if (!prev && next) pillHost.insertAdjacentHTML("beforeend", next);
@@ -1657,7 +1702,8 @@ export async function bindBuilderPanel(
             "afterbegin",
             onChainEscrowRowHtml(
               rowAddr,
-              opts.proposal.funding_route === "direct-builder" ? "Pay the builder" : undefined,
+              listingPaysBuilder(opts.proposal) ? "Pay the builder" : undefined,
+              listingPaysBuilder(opts.proposal) ? "Copied." : undefined,
             ),
           );
         }
@@ -1678,7 +1724,9 @@ export async function bindBuilderPanel(
       }
       const host = body.querySelector("#claim-apps-host");
       if (host && apps && status.state === "open") {
-        host.innerHTML = applicationsPanelHtml(apps);
+        host.innerHTML = applicationsPanelHtml(apps, {
+          bond: !listingPaysBuilder(opts.proposal),
+        });
         bindApplicantActions(apps);
       }
       void hydrateAvatarSlots(body);
@@ -1700,13 +1748,18 @@ export async function bindBuilderPanel(
       if (apps?.award_reason) {
         const reasonEl = body.querySelector<HTMLElement>("#claim-award-reason");
         if (reasonEl) {
+          const bond = !listingPaysBuilder(opts.proposal);
           const label =
             apps.award_reason === "proposer_accept"
               ? "Selected by proposer"
               : apps.award_reason === "auto_earliest_bonded"
-                ? "Auto-awarded (earliest bond)"
+                ? bond
+                  ? "Auto-awarded (earliest bond)"
+                  : "Auto-awarded (earliest applicant)"
                 : apps.award_reason === "first_bonded"
-                  ? "First bonded"
+                  ? bond
+                    ? "First bonded"
+                    : "First to apply"
                   : apps.award_reason;
           reasonEl.hidden = false;
           reasonEl.textContent = label;
@@ -1725,9 +1778,14 @@ export async function bindBuilderPanel(
             : apps.window_ends_at && apps.summary.bonded > 0
               ? ` · ${relativeTimeLeft(apps.window_ends_at)} in window`
               : "";
-        awareness.textContent = `Mode: ${
-          apps.claim_mode === "first_bonded" ? "first bonded wins" : "proposer picks"
-        } · ${apps.summary.bonded} bonded${phaseBit}. Continue?`;
+        const bond = !listingPaysBuilder(opts.proposal);
+        awareness.textContent = bond
+          ? `Mode: ${
+              apps.claim_mode === "first_bonded" ? "first bonded wins" : "proposer picks"
+            } · ${apps.summary.bonded} bonded${phaseBit}. Continue?`
+          : `Mode: ${
+              apps.claim_mode === "first_bonded" ? "first to apply wins" : "proposer picks"
+            } · ${apps.summary.bonded} applied${phaseBit}. Continue?`;
       }
       // Re-apply after awaits — a concurrent navigate can replace #app mid-flight;
       // document-scoped refresh still hits the visible stepper.
@@ -1876,7 +1934,9 @@ export async function bindBuilderPanel(
       if (!payoutAck?.checked) {
         setMsg(
           modalMsg(),
-          "Confirm you control this destination before paying the bond.",
+          params.claim_bond_sats === 0
+          ? "Confirm you control this destination."
+          : "Confirm you control this destination before paying the bond.",
           "error",
         );
         panel.querySelector<HTMLInputElement>("#claim-payout-ack")?.focus();
@@ -1898,7 +1958,7 @@ export async function bindBuilderPanel(
           return;
         }
       }
-      await showClaimStep("bond");
+      await showClaimStep(params.claim_bond_sats === 0 ? "submit" : "bond");
       return;
     }
     if (claimStep === "bond") {
@@ -1916,9 +1976,14 @@ export async function bindBuilderPanel(
       if (payoutAck) payoutAck.checked = false;
       await showClaimStep("refund");
     } else if (claimStep === "submit") {
-      claimStep = "bond";
-      await showClaimStep("bond");
-      feePay?.setStep("txid");
+      if (params.claim_bond_sats === 0) {
+        if (payoutAck) payoutAck.checked = false;
+        await showClaimStep("refund");
+      } else {
+        claimStep = "bond";
+        await showClaimStep("bond");
+        feePay?.setStep("txid");
+      }
     }
   });
 
@@ -1995,7 +2060,7 @@ export async function bindBuilderPanel(
       );
       return;
     }
-    if (opts.proposal.funding_route === "direct-builder" && !paySig) {
+    if (listingPaysBuilder(opts.proposal) && !paySig) {
       await showClaimStep("refund");
       setMsg(
         modalMsg(),
@@ -2004,7 +2069,7 @@ export async function bindBuilderPanel(
       );
       return;
     }
-    if (!bond || bond.length !== 64) {
+    if (params.claim_bond_sats > 0 && (!bond || bond.length !== 64)) {
       await showClaimStep("bond");
       feePay?.setStep("txid");
       setMsg(modalMsg(), "Enter the 64-character claim bond txid.", "error");
@@ -2034,7 +2099,12 @@ export async function bindBuilderPanel(
       setMsg(modalMsg(), "Accept the Terms to apply.", "error");
       return;
     }
-    setMsg(modalMsg(), "Submitting bonded application…");
+    setMsg(
+      modalMsg(),
+      params.claim_bond_sats === 0
+        ? "Submitting application…"
+        : "Submitting bonded application…",
+    );
     const confirmBtn = panel.querySelector<HTMLButtonElement>("#claim-confirm");
     try {
       const result = confirmBtn
@@ -2048,7 +2118,7 @@ export async function bindBuilderPanel(
                 lightning_address: lnAddr || undefined,
                 lightning_signature: lnSig || undefined,
                 note: noteInput?.value.trim() || undefined,
-                claim_bond_txid: bond,
+                claim_bond_txid: bond.length === 64 ? bond : undefined,
                 claimer_type: claimerType,
                 org_login: claimerType === "org" ? orgLogin : undefined,
                 tos_ack: true,
@@ -2065,7 +2135,7 @@ export async function bindBuilderPanel(
             lightning_address: lnAddr || undefined,
             lightning_signature: lnSig || undefined,
             note: noteInput?.value.trim() || undefined,
-            claim_bond_txid: bond,
+            claim_bond_txid: bond.length === 64 ? bond : undefined,
             claimer_type: claimerType,
             org_login: claimerType === "org" ? orgLogin : undefined,
             tos_ack: true,
@@ -2075,10 +2145,14 @@ export async function bindBuilderPanel(
       setMsg(
         msg,
         result.unwound
-          ? `Award race lost — your bond is refundable under ${fundsAccountLinkHtml()}.`
+          ? listingPaysBuilder(opts.proposal)
+            ? "Someone else was awarded."
+            : `Award race lost — your bond is refundable under ${fundsAccountLinkHtml()}.`
           : result.awarded
             ? "Awarded. Work window started."
-            : "Application bonded. Awaiting proposer / auto-award.",
+            : listingPaysBuilder(opts.proposal)
+              ? "Application in. Awaiting the proposer."
+              : "Application bonded. Awaiting proposer / auto-award.",
         "success",
         result.unwound ? { html: true } : undefined,
       );
@@ -2202,7 +2276,10 @@ export async function bindBuilderPanel(
         undefined;
       const ok = await confirmAction({
         title: "Mark this done?",
-        body: "Confirmed donors get a size-scaled window to flag (7, 14, or 30 days). If nobody flags, the clean branch is selected for keyholder review.",
+        body:
+          listingPaysBuilder(opts.proposal)
+            ? "Confirmed donors get a window to flag the work."
+            : "Confirmed donors get a size-scaled window to flag (7, 14, or 30 days). If nobody flags, the clean branch is selected for keyholder review.",
         confirmLabel: "This is done",
       });
       if (!ok) return;

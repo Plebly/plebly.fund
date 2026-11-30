@@ -19,9 +19,15 @@ import { formatSats } from "./util";
 export const GIFT_LINK_FAILED_COPY =
   "A new deposit was seen at this address, but this page couldn't link it to your account. If you sent it, it will be held in escrow once it confirms.";
 
+export const GIFT_LINK_FAILED_DIRECT_COPY =
+  "A new deposit was seen at this address, but this page couldn't link it to your account. If you sent it, it is already with the builder.";
+
 /** The session ended or changed mid-link (sign-out or another account): neutral, never the failure line. */
 export const GIFT_SESSION_CHANGED_COPY =
   "Your sign-in changed, so this gift wasn't linked to an account. If you sent it, it will be held in escrow once it confirms.";
+
+export const GIFT_SESSION_CHANGED_DIRECT_COPY =
+  "Your sign-in changed, so this gift wasn't linked to an account. If you sent it, it is already with the builder.";
 
 /**
  * The linked and pending (202) toasts close themselves after this long; the
@@ -39,6 +45,8 @@ export type GiftLinkInput = {
   /** null for the endowment (no claim step). */
   claim: Parameters<typeof claimContributionWithRetry>[0] | null;
   valueSats: number;
+  /** A direct payment is already with the builder. Toast copy must not say it is held. */
+  finalPayment?: boolean;
   /** Per-caller hook for each retry wait (the modal updates its own line). */
   onRetry?: () => void;
   /**
@@ -141,12 +149,14 @@ export function closeGiftToast(key: string): void {
   toasts.delete(key);
 }
 
-function giftToastLine(state: GiftToastState, valueSats: number): string {
+function giftToastLine(state: GiftToastState, valueSats: number, finalPayment = false): string {
   if (state === "retrying") return RECORD_RETRY_STATUS_COPY;
   if (state === "linked") return `Credit linked for ${formatSats(valueSats)}.`;
   if (state === "pending") return RECORD_PENDING_INDEX_COPY;
-  if (state === "session") return GIFT_SESSION_CHANGED_COPY;
-  return GIFT_LINK_FAILED_COPY;
+  if (state === "session") {
+    return finalPayment ? GIFT_SESSION_CHANGED_DIRECT_COPY : GIFT_SESSION_CHANGED_COPY;
+  }
+  return finalPayment ? GIFT_LINK_FAILED_DIRECT_COPY : GIFT_LINK_FAILED_COPY;
 }
 
 /** One toast per gift. The title only ever goes in through textContent. */
@@ -155,6 +165,7 @@ export function showGiftToast(
   title: string,
   state: GiftToastState,
   valueSats = 0,
+  finalPayment = false,
 ): HTMLElement {
   let t = toasts.get(key);
   if (!t) {
@@ -172,7 +183,7 @@ export function showGiftToast(
   el.replaceChildren();
   const text = document.createElement("p");
   text.className = "gift-toast-text";
-  text.textContent = `Gift to ${title}: ${giftToastLine(state, valueSats)}`;
+  text.textContent = `Gift to ${title}: ${giftToastLine(state, valueSats, finalPayment)}`;
   el.appendChild(text);
   if (state !== "retrying") {
     const close = document.createElement("button");
@@ -207,10 +218,11 @@ export function linkGift(input: GiftLinkInput): Promise<GiftLinkResult> {
   const session = currentSessionToken();
   const live = () => startedIn === generation;
   /** Toast only when the inline line isn't showing this gift (UI UX). */
+  const finalPayment = Boolean(input.finalPayment);
   const toast = (state: GiftToastState) => {
     if (!live()) return;
     if (input.inlineShown?.()) closeGiftToast(key);
-    else showGiftToast(key, title, state, input.valueSats);
+    else showGiftToast(key, title, state, input.valueSats, finalPayment);
   };
   const stillLinking = () => live() && currentSessionToken() === session;
   let run!: Promise<GiftLinkResult>;

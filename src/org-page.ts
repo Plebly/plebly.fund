@@ -3,6 +3,7 @@
  */
 import { authFetch, type AuthUser } from "./auth";
 import { WORKERS_API } from "./config";
+import { listingPaysBuilder } from "./listing-route";
 import {
   listAllPublicProposals,
   loadListedProposals,
@@ -283,7 +284,7 @@ export async function renderPublicOrgProfile(
       : `<ul class="work-list">${proposed
           .map(
             (p) =>
-              `<li><a href="${proposalHref(p.path, p.id)}">${escapeHtml(p.title)}</a> ${statusPillHtml(String(p.status))}</li>`,
+              `<li><a href="${proposalHref(p.path, p.id)}">${escapeHtml(p.title)}</a> ${statusPillHtml(String(p.status), listingPaysBuilder(p))}</li>`,
           )
           .join("")}</ul>`;
   const work = proposalsForOrgClaimer(all, org.login);
@@ -296,7 +297,7 @@ export async function renderPublicOrgProfile(
       : `<ul class="work-list">${work
           .map(
             (p) =>
-              `<li><a href="${proposalHref(p.path, p.id)}">${escapeHtml(p.title)}</a> ${statusPillHtml(String(p.status))}</li>`,
+              `<li><a href="${proposalHref(p.path, p.id)}">${escapeHtml(p.title)}</a> ${statusPillHtml(String(p.status), listingPaysBuilder(p))}</li>`,
           )
           .join("")}</ul>`;
 

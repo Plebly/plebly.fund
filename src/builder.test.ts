@@ -85,7 +85,11 @@ describe("claim floor helpers", () => {
     ).toBe(true);
     expect(
       isOpenToClaim(
-        proposal({ status: "funding", balance_sats: floor - 1 }),
+        proposal({
+          status: "funding",
+          funding_route: "multisig",
+          balance_sats: floor - 1,
+        }),
         floor,
       ),
     ).toBe(false);
@@ -178,6 +182,30 @@ describe("claim floor helpers", () => {
     expect(isNearFloor(direct, floor)).toBe(false);
   });
 
+  it("opens a direct-builder bounty without a claim floor", () => {
+    const floor = 100_000;
+    expect(
+      isOpenToClaim(
+        proposal({
+          status: "claimable",
+          funding_route: "direct-builder",
+          balance_sats: 0,
+        }),
+        floor,
+      ),
+    ).toBe(true);
+    expect(
+      isOpenToClaim(
+        proposal({
+          status: "completed",
+          funding_route: "direct-builder",
+          balance_sats: 0,
+        }),
+        floor,
+      ),
+    ).toBe(false);
+  });
+
   it("claim-floor shortfall ignores direct campaigns", () => {
     const out = claimFloorShortfall(
       [
@@ -189,6 +217,7 @@ describe("claim floor helpers", () => {
         proposal({
           proposal_type: "bounty",
           status: "listed",
+          funding_route: "multisig",
           balance_sats: 2_000,
         }),
       ],
