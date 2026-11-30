@@ -61,7 +61,7 @@ export function accountPayoutMissingMessage(escrowOn = true): string {
   const use =
     escrowOn
       ? "for refunds and claim payouts"
-      : "It is used when you apply to build";
+      : "to use when you apply to build";
   return `${net[0]!.toUpperCase()}${net.slice(1)} receive address is not set yet — add a ${hrp}… address ${use}.`;
 }
 

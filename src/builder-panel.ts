@@ -241,7 +241,7 @@ export function builderPanelHtml(
       <div class="site-modal-card builder-claim-card" role="dialog" aria-modal="true" aria-labelledby="claim-modal-title">
         <button type="button" class="site-modal-close" id="claim-close" aria-label="Close">${solidIcon("xmark")}</button>
         <h3 id="claim-modal-title">${directPay ? "Apply" : "Apply with bond"}</h3>
-        <p id="claim-modal-step" class="builder-claim-hint muted">Step 1 of 4 — Who</p>
+        <p id="claim-modal-step" class="builder-claim-hint muted">Step 1 of ${directPay ? "3" : "4"} — Who</p>
         <p id="claim-modal-awareness" class="builder-claim-hint">${directPay ? "Review current applicants before you apply." : "Review current applicants before paying the bond."}</p>
 
         <div class="claim-modal-section" id="claim-step-who">
@@ -1098,7 +1098,9 @@ export async function bindBuilderPanel(
         const app = apps.applications.find((a) => a.id === id);
         const login = app?.claimer_login || "this applicant";
         const ok = await confirmAction({
-          title: "Award claim?",
+          title: listingPaysBuilder(opts.proposal)
+            ? "Award this builder?"
+            : "Award claim?",
           body:
             listingPaysBuilder(opts.proposal)
               ? `Award @${login}? Other applicants are closed. This cannot be undone from the UI.`
@@ -1165,7 +1167,7 @@ export async function bindBuilderPanel(
         const ok = await confirmAction({
           title: "Withdraw application?",
           body: directListing
-            ? "This application is closed."
+            ? "Withdraw your application? This cannot be undone from the UI."
             : "Your bond becomes refundable to the address you set at apply.",
           confirmLabel: "Withdraw",
           danger: true,

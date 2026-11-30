@@ -105,6 +105,42 @@ describe("claimModeChipHtml", () => {
     expect(html).not.toContain("bond");
   });
 
+  it("uses one proposer-picks title on listings that pay the builder", () => {
+    const empty = claimModeChipHtml(
+      openBounty({
+        funding_route: "direct-builder",
+        escrow_address: null,
+      }),
+      100_000,
+      now,
+    );
+    const applying = claimModeChipHtml(
+      openBounty({
+        funding_route: "direct-builder",
+        escrow_address: null,
+        claim_apps_bonded: 2,
+        claim_apps_total: 2,
+        claim_phase: "collecting",
+        claim_window_ends_at: ends,
+      }),
+      100_000,
+      now,
+    );
+    const legacy = claimModeChipHtml(
+      openBounty({
+        funding_route: "direct-builder",
+        escrow_address: null,
+        claim_apps_total: 1,
+      }),
+      100_000,
+      now,
+    );
+    expect(empty).toContain('title="Builders apply; the proposer picks"');
+    expect(applying).toContain('title="Builders apply; the proposer picks"');
+    expect(legacy).toContain('title="Builders apply; the proposer picks"');
+    expect(applying).not.toContain("Builders applied; proposer picks");
+  });
+
   it("shows applying count and picks deadline", () => {
     const html = claimModeChipHtml(
       openBounty({
