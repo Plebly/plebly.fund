@@ -71,7 +71,6 @@ function resolveNetworkParams(doc, bitcoinNetwork) {
     submission_fee_address: overlay.submission_fee_address ?? null,
     claim_floor_note: overlay.claim_floor_note,
     keyholder_fee_percent: doc.shared.keyholder_fee_percent ?? 2,
-    bdi_fee_percent: doc.shared.bdi_fee_percent ?? 1,
     reviewer_reserve_percent: doc.shared.reviewer_reserve_percent ?? 2,
     keyholder_cap_sats: doc.shared.keyholder_cap_sats ?? 500000,
     network,
@@ -86,7 +85,6 @@ export const CLAIM_FLOOR_SATS = ${p.claim_floor_sats};
 export const MILESTONE_THRESHOLD_SATS = ${p.milestone_threshold_sats};
 export const PLATFORM_FEE_PERCENT = ${p.platform_fee_percent};
 export const KEYHOLDER_FEE_PERCENT = ${p.keyholder_fee_percent};
-export const BDI_FEE_PERCENT = ${p.bdi_fee_percent};
 export const REVIEWER_RESERVE_PERCENT = ${p.reviewer_reserve_percent};
 export const KEYHOLDER_CAP_SATS = ${p.keyholder_cap_sats};
 export const CLAIM_BOND_SATS = ${p.claim_bond_sats};

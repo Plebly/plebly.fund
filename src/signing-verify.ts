@@ -3,7 +3,6 @@
  * Amounts use the same split as the Worker, including dust folding.
  */
 import {
-  BDI_FEE_PERCENT,
   KEYHOLDER_CAP_SATS,
   KEYHOLDER_FEE_PERCENT,
   PLATFORM_FEE_PERCENT,
@@ -24,14 +23,12 @@ export function estimateStructureMinerFeeSats(inputCount: number, outputCount: n
 export function splitWorkOutput(workSats: number, outputCount: number) {
   const work = Math.max(0, Math.floor(workSats));
   const miner = estimateStructureMinerFeeSats(1, outputCount);
-  const bdi = Math.floor((work * BDI_FEE_PERCENT) / 100);
   const ops = Math.floor((work * PLATFORM_FEE_PERCENT) / 100);
   const kh = Math.floor((work * KEYHOLDER_FEE_PERCENT) / 100);
   const penalty = Math.floor((work * DISPUTE_PENALTY_PERCENT) / 100);
-  const fees = bdi + ops + kh;
+  const fees = ops + kh;
   return {
     miner_fee_sats: miner,
-    bdi_sats: bdi,
     ops_sats: ops,
     kh_sats: kh,
     penalty_sats: penalty,
@@ -89,19 +86,17 @@ export function expectedAmountRows(card: VerifyCard): AmountRow[] | { error: str
   if (kind === "clean" || kind === "disputed") {
     const work = rec.work_sats;
     if (work == null) return { error: "missing work amount" };
-    const split = splitWorkOutput(work, kind === "clean" ? 4 : 5);
+    const split = splitWorkOutput(work, kind === "clean" ? 3 : 4);
     const rows =
       kind === "clean"
         ? dustAwareOutputs([
             { label: "builder", amount_sats: split.clean_builder_sats },
-            { label: "bdi_fee", amount_sats: split.bdi_sats },
             { label: "ops_fee", amount_sats: split.ops_sats },
             { label: "kh_fee", amount_sats: split.kh_sats },
           ])
         : dustAwareOutputs([
             { label: "builder", amount_sats: split.disputed_builder_sats },
             { label: "reviewer_penalty", amount_sats: split.penalty_sats },
-            { label: "bdi_fee", amount_sats: split.bdi_sats },
             { label: "ops_fee", amount_sats: split.ops_sats },
             { label: "kh_fee", amount_sats: split.kh_sats },
           ]);

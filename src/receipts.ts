@@ -35,7 +35,7 @@ export async function downloadReceiptPdf(id: string): Promise<void> {
   const disp = res.headers.get("Content-Disposition") || "";
   const match = disp.match(/filename="([^"]+)"/);
   a.href = url;
-  a.download = match?.[1] || `BDI-receipt-${id.slice(0, 8)}.pdf`;
+  a.download = match?.[1] || `receipt-${id.slice(0, 8)}.pdf`;
   a.click();
   URL.revokeObjectURL(url);
 }
