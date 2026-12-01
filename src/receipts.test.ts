@@ -79,19 +79,19 @@ describe("downloadReceiptPdf", () => {
 
   it("downloads with the server's Content-Disposition filename", async () => {
     fetchMock.mockResolvedValue(
-      pdf({ "Content-Disposition": 'attachment; filename="BDI-receipt-2026-001.pdf"' }),
+      pdf({ "Content-Disposition": 'attachment; filename="receipt-2026-001.pdf"' }),
     );
     await downloadReceiptPdf("a/b");
     expect(fetchMock.mock.calls[0][0]).toBe("https://api.test/receipts/a%2Fb/pdf");
-    expect(clicked).toEqual([{ href: "blob:receipt", download: "BDI-receipt-2026-001.pdf" }]);
+    expect(clicked).toEqual([{ href: "blob:receipt", download: "receipt-2026-001.pdf" }]);
     expect(createObjectURL).toHaveBeenCalledTimes(1);
     expect(revokeObjectURL).toHaveBeenCalledWith("blob:receipt");
   });
 
-  it("falls back to BDI-receipt-<first 8 of id>.pdf", async () => {
+  it("falls back to receipt-<first 8 of id>.pdf", async () => {
     fetchMock.mockResolvedValue(pdf());
     await downloadReceiptPdf(receipt.id);
-    expect(clicked[0].download).toBe("BDI-receipt-01234567.pdf");
+    expect(clicked[0].download).toBe("receipt-01234567.pdf");
   });
 
   it("throws a readable error and starts no download on failure", async () => {

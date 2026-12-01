@@ -357,9 +357,6 @@ export function structureOutRoleLabel(raw?: string | null): string {
   if (key === "platform" || key === "platform_fee" || key === "fee") {
     return "platform fee";
   }
-  if (key === "bdi" || key === "bitcoin_district" || key.includes("district")) {
-    return "Bitcoin District";
-  }
   if (key === "change" || key === "miner" || key === "miner_fee") {
     return s;
   }

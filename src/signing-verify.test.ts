@@ -10,13 +10,12 @@ import fixture from "./fixtures/signet-structure-001.json";
 describe("signing verify", () => {
   it("blocks a tampered builder amount", () => {
     const work = 100_000;
-    const split = splitWorkOutput(work, 4);
+    const split = splitWorkOutput(work, 3);
     const ok = amountsMatchCard({
       kind: "clean",
       recompute: { work_sats: work },
       outputs: [
         { label: "builder", amount_sats: split.clean_builder_sats },
-        { label: "bdi_fee", amount_sats: split.bdi_sats },
         { label: "ops_fee", amount_sats: split.ops_sats },
         { label: "kh_fee", amount_sats: split.kh_sats },
       ],
@@ -27,7 +26,6 @@ describe("signing verify", () => {
       recompute: { work_sats: work },
       outputs: [
         { label: "builder", amount_sats: split.clean_builder_sats + 1 },
-        { label: "bdi_fee", amount_sats: split.bdi_sats },
         { label: "ops_fee", amount_sats: split.ops_sats },
         { label: "kh_fee", amount_sats: split.kh_sats },
       ],
@@ -37,13 +35,12 @@ describe("signing verify", () => {
 
   it("rejects an extra payout on a clean or disputed card", () => {
     const work = 100_000;
-    const cleanSplit = splitWorkOutput(work, 4);
+    const cleanSplit = splitWorkOutput(work, 3);
     const extraLabel = amountsMatchCard({
       kind: "clean",
       recompute: { work_sats: work },
       outputs: [
         { label: "builder", amount_sats: cleanSplit.clean_builder_sats },
-        { label: "bdi_fee", amount_sats: cleanSplit.bdi_sats },
         { label: "ops_fee", amount_sats: cleanSplit.ops_sats },
         { label: "kh_fee", amount_sats: cleanSplit.kh_sats },
         { label: "bonus", amount_sats: 10_000 },
@@ -51,7 +48,7 @@ describe("signing verify", () => {
     });
     expect(extraLabel).toEqual({ ok: false, error: "unexpected output" });
 
-    const disputedSplit = splitWorkOutput(work, 5);
+    const disputedSplit = splitWorkOutput(work, 4);
     const secondBuilder = amountsMatchCard({
       kind: "disputed",
       recompute: { work_sats: work },
@@ -59,7 +56,6 @@ describe("signing verify", () => {
         { label: "builder", amount_sats: disputedSplit.disputed_builder_sats },
         { label: "builder", amount_sats: 5_000 },
         { label: "reviewer_penalty", amount_sats: disputedSplit.penalty_sats },
-        { label: "bdi_fee", amount_sats: disputedSplit.bdi_sats },
         { label: "ops_fee", amount_sats: disputedSplit.ops_sats },
         { label: "kh_fee", amount_sats: disputedSplit.kh_sats },
       ],
