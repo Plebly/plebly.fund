@@ -570,7 +570,7 @@ function bottomCtaHtml(): string {
   return `<section class="landing-bottom-cta">
     <div class="wrap-wide landing-bottom-inner">
       <h2>List a project</h2>
-      <p>Pay the on-chain fee and go live.</p>
+      <p>Submit a draft. A reviewer posts it.</p>
       <div class="landing-cta-row">
         <a class="btn" href="${href("/propose")}">Start a project</a>
       </div>
