@@ -493,6 +493,9 @@ describe("proposal UI critical render helpers", () => {
       expect(lnOnly).not.toContain('id="donate-rail-onchain"');
       expect(lnOnly).not.toContain("tb1qbuilder");
       expect(lnOnly).toContain("builder@wallets.example");
+      expect(lnOnly).toContain("This Lightning invoice is real bitcoin, not signet.");
+      expect(lnOnly).not.toContain("signet wallet");
+      expect(lnOnly).not.toContain("On-chain works without an account.");
     } finally {
       applyPaymentRails({
         onchain_payments_enabled: true,

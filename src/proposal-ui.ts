@@ -266,6 +266,10 @@ function donatePayStepHtml(
     </div>`;
   const creatorLn = String(opts?.creatorLn || "").trim();
   const onchainOn = onchainPaymentsEnabled();
+  const payNote =
+    !onchainOn && creatorLn && BITCOIN_NETWORK === "signet"
+      ? `<p class="donate-network-note" role="status">This Lightning invoice is real bitcoin, not signet.</p>`
+      : networkNote;
   if (!onchainOn && !creatorLn) {
     return `<section class="donate-step" data-donate-step="pay" id="donate-step-pay">
       <div class="donate-panel-head">
@@ -288,7 +292,7 @@ function donatePayStepHtml(
 
   return `<section class="donate-step" data-donate-step="pay" id="donate-step-pay" hidden>
     ${head}
-    ${networkNote}
+    ${payNote}
     <div class="donate-rails" role="tablist" aria-label="How to donate">
       ${
         onchainOn
@@ -374,7 +378,7 @@ function donatePayStepHtml(
             : ""
         }
         <p class="donate-ln-login muted" id="donate-ln-login" hidden>
-          Sign in to create a Lightning invoice. On-chain works without an account.
+          Sign in to create a Lightning invoice.${onchainOn ? " On-chain works without an account." : ""}
           <button type="button" class="donate-credit-signin" id="donate-ln-signin">Sign in</button>
         </p>
         <div id="donate-ln-compose">
@@ -2135,9 +2139,11 @@ export async function bindDonatePanel(
   if (!lightningUiAllowed()) {
     setLightningUnavailable(
       panel,
-      BITCOIN_NETWORK === "signet"
-        ? "Lightning isn’t available on signet. Use Bitcoin on-chain."
-        : "Lightning isn’t available right now. Use Bitcoin on-chain.",
+      !onchainPaymentsEnabled()
+        ? "This listing has no Lightning Address."
+        : BITCOIN_NETWORK === "signet"
+          ? "Lightning isn’t available on signet. Use Bitcoin on-chain."
+          : "Lightning isn’t available right now. Use Bitcoin on-chain.",
     );
     return;
   }
