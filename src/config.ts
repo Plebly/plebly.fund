@@ -69,6 +69,11 @@ export function lightningPaymentsEnabled(): boolean {
   return lightningPayments;
 }
 
+/** A payable listing has to name a Lightning Address while on-chain gifts are off. */
+export function lightningAddressRequired(): boolean {
+  return lightningPaymentsEnabled() && !onchainPaymentsEnabled();
+}
+
 export function applyPaymentRails(rails: {
   onchain_payments_enabled?: boolean;
   lightning_payments_enabled?: boolean;

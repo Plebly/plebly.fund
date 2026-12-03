@@ -12,7 +12,7 @@ import {
   WORKERS_API,
   creatorLightningUiAllowed,
   escrowAddressMatchesNetwork,
-  lightningPaymentsEnabled,
+  lightningAddressRequired,
   onchainPaymentsEnabled,
   networkLabel as bitcoinNetworkLabel,
 } from "./config";
@@ -1890,7 +1890,7 @@ export async function renderPropose(ctx: ShellContext): Promise<void> {
         }
         const lnRaw = String(fd.get("lightning_address") || "").trim();
         const lnSig = String(fd.get("lightning_signature") || "").trim();
-        if (!onchainPaymentsEnabled() && lightningPaymentsEnabled() && (!lnRaw || !lnSig)) {
+        if (lightningAddressRequired() && (!lnRaw || !lnSig)) {
           setWizardStep("basics");
           showWizardMsg(
             "Enter a Lightning Address and the signature from the pay-to key.",
