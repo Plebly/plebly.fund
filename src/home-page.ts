@@ -171,12 +171,18 @@ export function endowmentStripHtml(_teaser: EndowmentTeaser | null): string {
 }
 
 function howItWorksHtml(): string {
-  const steps = [
-    { title: "List", body: "a bounty or campaign" },
-    { title: "Award", body: "a builder, or name an address" },
-    { title: "Donate", body: "to that address" },
-    { title: "Pay", body: "the builder" },
-  ];
+  const steps = escrowListingsOn()
+    ? [
+        { title: "List", body: "a bounty or campaign" },
+        { title: "Award", body: "a builder, or name an address" },
+        { title: "Donate", body: "to that address" },
+        { title: "Pay", body: "the builder" },
+      ]
+    : [
+        { title: "List", body: "a bounty or campaign" },
+        { title: "Name", body: "the builder's address" },
+        { title: "Pay", body: "the builder" },
+      ];
   return `<section class="landing-how landing-how-compact" aria-label="How it works">
     <div class="wrap-wide">
       <ol class="how-inline">${steps
