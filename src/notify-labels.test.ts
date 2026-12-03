@@ -82,6 +82,6 @@ describe("notificationTargetHref", () => {
     expect(notificationTypeLabel("keyholder_application")).toMatch(/Keyholder/);
     expect(
       notificationTargetHref({ type: "keyholder_application" }),
-    ).toMatch(/tab=keyholders/);
+    ).toMatch(/\/keyholders$/);
   });
 });
