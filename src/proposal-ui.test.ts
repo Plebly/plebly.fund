@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import { applyPaymentRails, onchainPaymentsEnabled } from "./config";
 import {
   bindStructuredFunding,
   canEditProposal,
@@ -478,6 +479,27 @@ describe("proposal UI critical render helpers", () => {
     expect(html).not.toContain("Payment is detected automatically.");
     expect(html).not.toContain("DONATE / ESCROW ADDRESS");
     expect(html).not.toContain('id="donate-rail-lightning"');
+
+    applyPaymentRails({ onchain_payments_enabled: false, lightning_payments_enabled: true });
+    try {
+      const lnOnly = donatePanelHtml({
+        funding_route: "direct-builder",
+        pay_to_address: "tb1qbuilder",
+        pay_to_verified: true,
+        lightning_address: "builder@wallets.example",
+        status: "claimed",
+      } as Proposal);
+      expect(lnOnly).toContain('id="donate-rail-lightning"');
+      expect(lnOnly).not.toContain('id="donate-rail-onchain"');
+      expect(lnOnly).not.toContain("tb1qbuilder");
+      expect(lnOnly).toContain("builder@wallets.example");
+    } finally {
+      applyPaymentRails({
+        onchain_payments_enabled: true,
+        lightning_payments_enabled: false,
+      });
+    }
+    expect(onchainPaymentsEnabled()).toBe(true);
     expect(html).not.toContain("Not claim bond");
 
     const withLn = donatePanelHtml({

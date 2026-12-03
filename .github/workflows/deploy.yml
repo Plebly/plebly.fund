@@ -38,6 +38,8 @@ jobs:
         env:
           VITE_WORKERS_API: https://api.plebly.fund
           VITE_BITCOIN_NETWORK: signet
+          VITE_ONCHAIN_PAYMENTS: "0"
+          VITE_LIGHTNING_PAYMENTS: "1"
           VITE_BASE_PATH: /
       # Cutover: switch this job to VITE_BITCOIN_NETWORK=mainnet,
       # VITE_WORKERS_API=https://api.plebly.fund, VITE_LIGHTNING=0, and
@@ -54,6 +56,8 @@ jobs:
         env:
           VITE_WORKERS_API: https://api.signet.plebly.fund
           VITE_BITCOIN_NETWORK: signet
+          VITE_ONCHAIN_PAYMENTS: "0"
+          VITE_LIGHTNING_PAYMENTS: "1"
           VITE_BASE_PATH: /
       - name: Deploy signet.plebly.fund
         if: github.ref == 'refs/heads/main'

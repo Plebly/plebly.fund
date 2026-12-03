@@ -12,6 +12,8 @@ import {
   WORKERS_API,
   creatorLightningUiAllowed,
   escrowAddressMatchesNetwork,
+  lightningPaymentsEnabled,
+  onchainPaymentsEnabled,
   networkLabel as bitcoinNetworkLabel,
 } from "./config";
 import { safeHrefAttr } from "./social-links";
@@ -492,13 +494,19 @@ export async function renderPropose(ctx: ShellContext): Promise<void> {
               }</span></label>
               <label class="radio-row"><input type="radio" name="proposal_type" value="direct" ${String(prefill?.proposal_type) === "direct" ? "checked" : ""} /><span><strong>Campaign</strong>: ${
                 directBuilder
-                  ? "you name an address. Donors pay it."
+                  ? onchainPaymentsEnabled()
+                    ? "you name an address. Donors pay it."
+                    : "you name a Lightning Address. Donors pay it."
                   : "charity or cause — you receive donations, no builder claim"
               }</span></label>
             </fieldset>
             <fieldset class="field propose-pay-to" data-pay-to hidden>
               <span>Pay-to address</span>
-              <p class="field-hint">Donors pay this address. Use an address that no other listing uses.</p>
+              <p class="field-hint">${
+                onchainPaymentsEnabled()
+                  ? "Donors pay this address. Use an address that no other listing uses."
+                  : "This address signs the listing. Donors pay the Lightning Address. Use an address that no other listing uses."
+              }</p>
               <input name="pay_to_address" class="mono" autocomplete="off" spellcheck="false" placeholder="${escapeHtml(bitcoinNetworkLabel() === "signet" ? "tb1q…" : "bc1q…")}" />
               <p class="field-hint">Sign this exact message with that address in Sparrow or Electrum. It includes this listing's id. Donors see the address only when the signature matches. Use a P2WPKH address.</p>
               <input type="hidden" name="reserved_proposal_id" value="" />
@@ -510,8 +518,14 @@ export async function renderPropose(ctx: ShellContext): Promise<void> {
             ${
               creatorLightningUiAllowed()
                 ? `<fieldset class="field propose-ln" data-ln-pay hidden>
-              <span>Lightning Address <em class="optional">(optional)</em></span>
-              <p class="field-hint">Donors can also pay this address. Sign the message with the same pay-to address.</p>
+              <span>Lightning Address ${
+                onchainPaymentsEnabled() ? `<em class="optional">(optional)</em>` : ""
+              }</span>
+              <p class="field-hint">${
+                onchainPaymentsEnabled()
+                  ? "Donors can also pay this address. Sign the message with the same pay-to address."
+                  : "Donors pay this address. Sign the message with the pay-to address."
+              }</p>
               <input name="lightning_address" class="mono" autocomplete="off" spellcheck="false" placeholder="you@wallet.com or lnurl1…" />
               <code class="mono" id="propose-ln-message"></code>
               <label>Lightning signature
@@ -1853,7 +1867,9 @@ export async function renderPropose(ctx: ShellContext): Promise<void> {
           focusControl(
             setControlFieldError(
               payInput,
-              `Enter an on-chain ${bitcoinNetworkLabel()} address. Donors pay it.`,
+              onchainPaymentsEnabled()
+                ? `Enter an on-chain ${bitcoinNetworkLabel()} address. Donors pay it.`
+                : `Enter an on-chain ${bitcoinNetworkLabel()} address. It signs the Lightning Address.`,
             ) || payInput,
           );
           return;
@@ -1874,6 +1890,14 @@ export async function renderPropose(ctx: ShellContext): Promise<void> {
         }
         const lnRaw = String(fd.get("lightning_address") || "").trim();
         const lnSig = String(fd.get("lightning_signature") || "").trim();
+        if (!onchainPaymentsEnabled() && lightningPaymentsEnabled() && (!lnRaw || !lnSig)) {
+          setWizardStep("basics");
+          showWizardMsg(
+            "Enter a Lightning Address and the signature from the pay-to key.",
+            "error",
+          );
+          return;
+        }
         if (lnRaw || lnSig) {
           if (!lnRaw || !isLightningPayoutDestination(lnRaw) || !lnSig) {
             setWizardStep("basics");

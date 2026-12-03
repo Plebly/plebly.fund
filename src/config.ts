@@ -42,11 +42,52 @@ function lightningFlagOff(value: string | undefined): boolean {
  * `VITE_LIGHTNING=0` hides LN on a mainnet build until OpenNode is on.
  * `VITE_LIGHTNING_TESTNET=1` / `VITE_LIGHTNING=1` are for testnet staging.
  */
+function paymentFlag(value: string | undefined): boolean | null {
+  if (value === "0" || value === "false") return false;
+  if (value === "1" || value === "true") return true;
+  return null;
+}
+
+/**
+ * On-chain gifts. Unset stays on so tests keep today's donate pane.
+ * The live build sets VITE_ONCHAIN_PAYMENTS=0. A fetched /claims/params
+ * value replaces this.
+ */
+let onchainPayments = paymentFlag(import.meta.env.VITE_ONCHAIN_PAYMENTS) ?? true;
+
+/**
+ * Creator Lightning Address. Unset stays off. The live build sets
+ * VITE_LIGHTNING_PAYMENTS=1. This is not the OpenNode flag.
+ */
+let lightningPayments = paymentFlag(import.meta.env.VITE_LIGHTNING_PAYMENTS) ?? false;
+
+export function onchainPaymentsEnabled(): boolean {
+  return onchainPayments;
+}
+
+export function lightningPaymentsEnabled(): boolean {
+  return lightningPayments;
+}
+
+export function applyPaymentRails(rails: {
+  onchain_payments_enabled?: boolean;
+  lightning_payments_enabled?: boolean;
+}): void {
+  if (typeof rails.onchain_payments_enabled === "boolean") {
+    onchainPayments = rails.onchain_payments_enabled;
+  }
+  if (typeof rails.lightning_payments_enabled === "boolean") {
+    lightningPayments = rails.lightning_payments_enabled;
+  }
+}
+
 /**
  * Creator Lightning Addresses are a donate rail of their own.
- * Signet stays hidden. This does not follow the OpenNode flag.
+ * Signet stays hidden unless LIGHTNING_PAYMENTS is on.
+ * This does not follow the OpenNode flag.
  */
 export function creatorLightningUiAllowed(): boolean {
+  if (lightningPaymentsEnabled()) return true;
   const n = BITCOIN_NETWORK.toLowerCase();
   return n === "mainnet" || n === "bitcoin" || n === "testnet";
 }
