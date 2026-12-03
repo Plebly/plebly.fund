@@ -4,6 +4,7 @@ import {
   CLAIM_FLOOR_SATS,
   SUBMISSION_FEE_SATS,
   WORKERS_API,
+  applyPaymentRails,
   isFundableStatus,
 } from "./config";
 import { STRUCTURED_FUNDING_KNOWN_STATES } from "./proposal-structured-funding";
@@ -170,6 +171,8 @@ export type ClaimParams = {
   checkpoint_day: number;
   checkpoint_grace_days: number;
   listing_fee_enabled?: boolean;
+  onchain_payments_enabled?: boolean;
+  lightning_payments_enabled?: boolean;
   submission_fee_sats?: number;
   fee_address: string | null;
   fee_address_mode?: "unique" | "shared";
@@ -685,7 +688,9 @@ export async function fetchClaimParams(): Promise<ClaimParams> {
       fee_address: null,
     };
   }
-  return (await res.json()) as ClaimParams;
+  const body = (await res.json()) as ClaimParams;
+  applyPaymentRails(body);
+  return body;
 }
 
 export const MY_CLAIMS_SIGNED_OUT = "Your session expired — sign in again to see your claims.";

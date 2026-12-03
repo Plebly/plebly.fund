@@ -27,6 +27,8 @@ type ParamsPayload = {
   }[];
   funding_route?: string;
   listing_fee_enabled?: boolean;
+  onchain_payments_enabled?: boolean;
+  lightning_payments_enabled?: boolean;
   submission_fee_sats?: number;
   reviewer_reserve_percent?: number;
 };
@@ -68,6 +70,29 @@ export async function renderParameters(shell: ParametersShell): Promise<void> {
             live.listing_fee_enabled
               ? "Exact payment to the fee address before a project is listed."
               : `A signed-in proposer submits a draft without a fee. A reviewer posts it. The amount is ${escapeHtml(formatSats(feeSats))} when the fee is on.`
+          }</span></dd>
+        </div>`
+      : "";
+  const payRow =
+    live &&
+    (typeof live.onchain_payments_enabled === "boolean" ||
+      typeof live.lightning_payments_enabled === "boolean")
+      ? `<div class="about-param">
+          <dt>On-chain payments</dt>
+          <dd><span class="about-param-value">${live.onchain_payments_enabled === false ? "Off" : "On"}</span>
+          <span class="about-param-hint">${
+            live.onchain_payments_enabled === false
+              ? "Donors do not pay an on-chain address."
+              : "Donors can pay an on-chain address."
+          }</span></dd>
+        </div>
+        <div class="about-param">
+          <dt>Lightning</dt>
+          <dd><span class="about-param-value">${live.lightning_payments_enabled ? "On" : "Off"}</span>
+          <span class="about-param-hint">${
+            live.lightning_payments_enabled
+              ? "Donors pay the builder's Lightning Address."
+              : "A Lightning Address is not accepted."
           }</span></dd>
         </div>`
       : "";
@@ -121,6 +146,7 @@ export async function renderParameters(shell: ParametersShell): Promise<void> {
         ${escrowFees}
         ${routeRow}
         ${feeRow}
+        ${payRow}
       </dl>
       ${rosterHtml}
       ${

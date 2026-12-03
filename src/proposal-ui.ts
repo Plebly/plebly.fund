@@ -55,6 +55,7 @@ import {
   escrowAddressMatchesNetwork,
   isDonateChromeStatus,
   lightningUiAllowed,
+  onchainPaymentsEnabled,
   networkLabel,
 } from "./config";
 import { signetPayNoteHtml } from "./signet";
@@ -264,6 +265,15 @@ function donatePayStepHtml(
       }
     </div>`;
   const creatorLn = String(opts?.creatorLn || "").trim();
+  const onchainOn = onchainPaymentsEnabled();
+  if (!onchainOn && !creatorLn) {
+    return `<section class="donate-step" data-donate-step="pay" id="donate-step-pay">
+      <div class="donate-panel-head">
+        <h2 class="donate-title" id="donate-pay-title">Donate</h2>
+        <p class="donate-lede">On-chain payments are off, and this listing has no Lightning Address.</p>
+      </div>
+    </section>`;
+  }
   const lnIntro = creatorLn
     ? "Pay the creator's Lightning Address."
     : endowment
@@ -280,21 +290,25 @@ function donatePayStepHtml(
     ${head}
     ${networkNote}
     <div class="donate-rails" role="tablist" aria-label="How to donate">
-      <button type="button" class="donate-rail active" role="tab" aria-selected="true" data-tab="onchain" id="donate-rail-onchain">
+      ${
+        onchainOn
+          ? `<button type="button" class="donate-rail active" role="tab" aria-selected="true" data-tab="onchain" id="donate-rail-onchain">
         <span class="donate-rail-kicker">Bitcoin</span>
         <span class="donate-rail-name">On-chain</span>
-      </button>
+      </button>`
+          : ""
+      }
       ${
         direct && !creatorLn
           ? ""
-          : `<button type="button" class="donate-rail" role="tab" aria-selected="false" data-tab="lightning" id="donate-rail-lightning">
+          : `<button type="button" class="donate-rail${onchainOn ? "" : " active"}" role="tab" aria-selected="${onchainOn ? "false" : "true"}" data-tab="lightning" id="donate-rail-lightning">
         <span class="donate-rail-kicker">Lightning</span>
         <span class="donate-rail-name">Invoice</span>
       </button>`
       }
     </div>
 
-    <div class="donate-pane donate-pane-onchain" data-pane="onchain" role="tabpanel" aria-labelledby="donate-rail-onchain">
+    ${onchainOn ? `<div class="donate-pane donate-pane-onchain" data-pane="onchain" role="tabpanel" aria-labelledby="donate-rail-onchain">
       <div class="donate-pay-notes">
           ${endowment || direct ? "" : donateSharedCountHtml({ signedIn, shared: Boolean(opts?.shared) })}
           ${endowment || direct ? "" : donateRefundRouteHtml({ signedIn, shared: Boolean(opts?.shared) })}
@@ -349,9 +363,9 @@ function donatePayStepHtml(
           : DONATE_WATCH_UNAVAILABLE_COPY
       }</p>
       <p class="donate-confirm-status" id="donate-confirm-status" aria-live="polite" hidden></p>
-    </div>
+    </div>` : ""}
 
-    <div class="donate-pane" data-pane="lightning" role="tabpanel" aria-labelledby="donate-rail-lightning"${creatorLn ? ` data-creator-ln="${escapeHtml(creatorLn)}"` : ""} hidden>
+    <div class="donate-pane" data-pane="lightning" role="tabpanel" aria-labelledby="donate-rail-lightning"${creatorLn ? ` data-creator-ln="${escapeHtml(creatorLn)}"` : ""}${onchainOn ? " hidden" : ""}>
       <div id="donate-ln-ready" hidden>
         <p class="donate-pane-intro">${lnIntro}</p>
         ${
@@ -3198,11 +3212,12 @@ export function onChainPanelHtml(
         `<p class="donate-lede">This pay-to is not shown. The signature does not match this listing.</p>`,
       );
     }
-  } else if (listingPaysBuilder(p) && p.pay_to_address) {
+  } else if (onchainPaymentsEnabled() && listingPaysBuilder(p) && p.pay_to_address) {
     rows.push(onChainEscrowRowHtml(p.pay_to_address, "Pay the builder", "Copied."));
   }
   const escrowText = escrowAddressText(p.escrow_address);
   if (
+    onchainPaymentsEnabled() &&
     !listingPaysBuilder(p) &&
     escrowText &&
     escrowAddressMatchesNetwork(escrowText) &&
