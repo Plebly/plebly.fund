@@ -110,6 +110,8 @@ describe("landing marketing copy", () => {
     expect(html).toContain("Public listings");
     expect(html).not.toContain("A gift is final");
     expect(html).toContain("the builder");
+    expect(html).toContain("the builder's address");
+    expect(html).not.toContain("to that address");
     expect(html).toContain("Funders get a window to flag the work, and reviewers vote only if it's flagged. Donors pay the builder.");
     expect(html).not.toContain("Reviewers check the work");
     expect(html).not.toContain("On-chain escrow");

@@ -84,7 +84,7 @@ export function notificationTargetHref(n: {
   if (n.type === "disburse_ready") return href("/keyholders");
   if (n.type === "branch_ready") return href("/keyholders", "?tab=branch");
   if (n.type === "keyholder_application") {
-    return href("/reviewers", "?tab=keyholders");
+    return href("/keyholders");
   }
   if (String(n.type || "").startsWith("platform_config_ballot_")) {
     const path = (n.proposal_path || "").trim();

@@ -386,7 +386,7 @@ export async function renderPropose(ctx: ShellContext): Promise<void> {
                     : "";
                 })()
               }</p>
-              <p class="hint">Finish Deliverable / Verification / Out of scope${listingFee ? ", then pay the fee" : ""}. The draft PR is updated in place.</p>
+              <p class="hint">Finish Deliverable / Verification / Out of scope${listingFee ? ", then pay the fee" : ""}. This stores a draft until a reviewer posts it.</p>
             </div>`
             : isEdit
             ? `<div class="edit-banner" role="status">
@@ -664,7 +664,7 @@ export async function renderPropose(ctx: ShellContext): Promise<void> {
         </section>
 
         <p class="form-msg" id="propose-msg" hidden></p>
-        ${proposeWizardNavHtml({ current: "basics", isEdit, isBridge })}
+        ${proposeWizardNavHtml({ current: "basics", isEdit, isBridge, listingFee })}
         ${
           isEdit
             ? `<p class="propose-wizard-cancel"><a class="btn ghost" href="${proposalHref(prefill!.path, prefill!.id)}">Cancel</a></p>`
@@ -1166,7 +1166,7 @@ export async function renderPropose(ctx: ShellContext): Promise<void> {
     progressHost.innerHTML = proposeWizardProgressHtml(next);
     const nav = document.getElementById("propose-wizard-nav");
     if (nav) {
-      nav.outerHTML = proposeWizardNavHtml({ current: next, isEdit, isBridge });
+      nav.outerHTML = proposeWizardNavHtml({ current: next, isEdit, isBridge, listingFee });
     }
     bindWizardNav();
 

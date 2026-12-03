@@ -54,6 +54,15 @@ describe("propose wizard steps", () => {
     expect(review).toContain("propose-wizard-submit");
     expect(review).toContain("propose-tos-ack");
     expect(review).toContain("Before you list");
+    const draft = proposeWizardNavHtml({
+      current: "review",
+      isEdit: false,
+      isBridge: false,
+      listingFee: false,
+    });
+    expect(draft).toContain("Submit draft");
+    expect(draft).toContain("Before you submit");
+    expect(draft).not.toContain("List project");
     expect(review).toContain("does not sell");
     expect(review).toContain("/terms");
     expect(review).not.toContain("propose-wizard-next");
