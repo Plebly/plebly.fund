@@ -44,6 +44,7 @@ import {
   addressHrp,
   escrowAddressMatchesNetwork,
   creatorLightningUiAllowed,
+  lightningAddressRequired,
   lightningUiAllowed,
   mempoolWeb,
   networkLabel,
@@ -337,9 +338,13 @@ export function builderPanelHtml(
           ${
             creatorLightningUiAllowed()
               ? `<div class="claim-refund-dest" id="claim-ln-sign">
-            <label class="donate-amount-label" for="claim-ln-address">Lightning Address (optional)</label>
+            <label class="donate-amount-label" for="claim-ln-address">Lightning Address${lightningAddressRequired() ? "" : " (optional)"}</label>
             <input id="claim-ln-address" class="donate-amount mono" type="text" autocomplete="off" spellcheck="false" placeholder="you@wallet.com or lnurl1…" />
-            <p class="claim-refund-dest-hint muted">Donors can also pay this address if you are awarded. Sign the message with the same on-chain address.</p>
+            <p class="claim-refund-dest-hint muted">${
+              lightningAddressRequired()
+                ? "Donors pay this address if you are awarded. Sign the message with the same on-chain address."
+                : "Donors can also pay this address if you are awarded. Sign the message with the same on-chain address."
+            }</p>
             <code class="mono" id="claim-ln-message"></code>
             <label class="donate-amount-label" for="claim-ln-signature">Lightning signature</label>
             <textarea id="claim-ln-signature" class="donate-amount mono" rows="3" autocomplete="off" spellcheck="false"></textarea>
@@ -2049,6 +2054,15 @@ export async function bindBuilderPanel(
         isLightningPayoutDestination(payout)
           ? BOUNTY_ONCHAIN_PAYOUT_ERROR
           : "Complete refund readiness before submitting.",
+        "error",
+      );
+      return;
+    }
+    if (lightningAddressRequired() && (!lnAddr || !lnSig || !isLightningPayoutDestination(lnAddr))) {
+      await showClaimStep("refund");
+      setMsg(
+        modalMsg(),
+        "Enter a Lightning Address and the signature from the pay-to key.",
         "error",
       );
       return;
