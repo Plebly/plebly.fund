@@ -89,19 +89,28 @@ export function proposeWizardNavHtml(opts: {
   current: ProposeWizardStepId;
   isEdit: boolean;
   isBridge: boolean;
+  /** False while the listing fee is off. A new project is a draft until a reviewer posts it. */
+  listingFee?: boolean;
 }): string {
   const idx = proposeWizardStepIndex(opts.current);
   const isFirst = idx <= 0;
   const isLast = idx >= PROPOSE_WIZARD_STEPS.length - 1;
+  const feeOn = opts.listingFee !== false;
   const submitLabel = opts.isEdit
     ? "Save amend"
-    : opts.isBridge
-      ? "Pay fee & list"
-      : "List project";
+    : !feeOn
+      ? "Submit draft"
+      : opts.isBridge
+        ? "Pay fee & list"
+        : "List project";
   if (isLast) {
     return tosAckCardHtml({
       checkboxId: "propose-tos-ack",
-      heading: opts.isEdit ? "Before you save" : "Before you list",
+      heading: opts.isEdit
+        ? "Before you save"
+        : feeOn
+          ? "Before you list"
+          : "Before you submit",
       submitLabel,
     });
   }
