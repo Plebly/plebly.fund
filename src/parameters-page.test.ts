@@ -60,6 +60,7 @@ describe("renderParameters", () => {
     expect(v.map((x) => [x.dt, x.value])).toEqual([
       ["Platform fee", "3%"],
       ["Keyholder fee", "1.5%"],
+      ["Reviewer reserve", "2%"],
       // Total is platform + keyholder, not the payload's total_fee_percent.
       ["Total take", "4.5%"],
       ["Funding route for new listings", "Multisig escrow"],
@@ -115,8 +116,9 @@ describe("renderParameters", () => {
     const v = values();
     expect(v[0]!.value).toBe("1%");
     expect(v[1]!.value).toBe(`${KEYHOLDER_FEE_PERCENT}%`);
-    expect(v[2]!.value).toBe(`${1 + KEYHOLDER_FEE_PERCENT}%`);
-    expect(v[3]!.value).toBe("Multisig escrow");
+    expect(v[2]!.value).toBe("2%");
+    expect(v[3]!.value).toBe(`${1 + KEYHOLDER_FEE_PERCENT}%`);
+    expect(v[4]!.value).toBe("Multisig escrow");
   });
 
   it("lists the keyholder roster, with — for missing keys and 0 for no signings", async () => {
