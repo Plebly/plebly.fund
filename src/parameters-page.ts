@@ -28,6 +28,7 @@ type ParamsPayload = {
   funding_route?: string;
   listing_fee_enabled?: boolean;
   submission_fee_sats?: number;
+  reviewer_reserve_percent?: number;
 };
 
 export async function renderParameters(shell: ParametersShell): Promise<void> {
@@ -80,6 +81,11 @@ export async function renderParameters(shell: ParametersShell): Promise<void> {
           <dt>Keyholder fee</dt>
           <dd><span class="about-param-value">${escapeHtml(String(kh))}%</span>
           <span class="about-param-hint">Split among the keyholders who signed that month. Cap ${escapeHtml(formatSats(cap))} per keyholder.</span></dd>
+        </div>
+        <div class="about-param">
+          <dt>Reviewer reserve</dt>
+          <dd><span class="about-param-value">${escapeHtml(String(live?.reviewer_reserve_percent ?? 2))}%</span>
+          <span class="about-param-hint">Held from a structured escrow bounty. It is not reviewer pay.</span></dd>
         </div>
         <div class="about-param">
           <dt>Total take</dt>
