@@ -45,6 +45,7 @@ import {
   escrowAddressMatchesNetwork,
   creatorLightningUiAllowed,
   lightningAddressRequired,
+  onchainPaymentsEnabled,
   lightningUiAllowed,
   mempoolWeb,
   networkLabel,
@@ -304,7 +305,9 @@ export function builderPanelHtml(
             <p class="claim-refund-dest-hint muted" id="claim-ln-rail-note">
               ${
                 directPay
-                  ? "Donors pay this address on-chain if you are awarded. Use a P2WPKH address."
+                  ? onchainPaymentsEnabled()
+                    ? "Donors pay this address on-chain if you are awarded. Use a P2WPKH address."
+                    : "This address signs the listing. Donors pay the Lightning Address. Use a P2WPKH address."
                   : "Bounty payouts must be an on-chain address so they can be baked into a presigned PSBT. Lightning Address and LNURL are for Direct campaigns only."
               }
             </p>

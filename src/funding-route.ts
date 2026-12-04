@@ -1,4 +1,4 @@
-import { WORKERS_API } from "./config";
+import { WORKERS_API, applyPaymentRails } from "./config";
 
 export const DIRECT_SITE_DESCRIPTION =
   "Fund open Bitcoin work. New listings pay the builder. Plebly's server holds no keys.";
@@ -35,7 +35,13 @@ export async function loadFundingRoute(): Promise<"multisig" | "direct-builder">
         if (!WORKERS_API) return "direct-builder" as const;
         const res = await fetch(`${WORKERS_API.replace(/\/$/, "")}/parameters`);
         if (!res.ok) return "direct-builder" as const;
-        const data = (await res.json()) as { funding_route?: string };
+        const data = (await res.json()) as {
+          funding_route?: string;
+          signet_only?: boolean;
+          onchain_payments_enabled?: boolean;
+          lightning_payments_enabled?: boolean;
+        };
+        applyPaymentRails(data);
         return data.funding_route === "multisig"
           ? ("multisig" as const)
           : ("direct-builder" as const);

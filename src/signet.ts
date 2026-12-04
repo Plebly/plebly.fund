@@ -1,4 +1,4 @@
-import { BITCOIN_NETWORK } from "./config";
+import { BITCOIN_NETWORK, signetOnlyMode } from "./config";
 import { escapeHtml } from "./util";
 
 /** True when the SPA build targets Bitcoin signet (test coins). */
@@ -31,6 +31,15 @@ export function signetFaucetLinksHtml(opts?: { className?: string }): string {
  */
 export function signetSiteBannerHtml(): string {
   if (!isSignet()) return "";
+  if (!signetOnlyMode()) {
+    return `<aside class="signet-banner" aria-label="Real Lightning">
+    <div class="wrap-wide signet-banner-inner">
+      <p class="signet-banner-text">
+        <strong>Lightning</strong> pays real bitcoin to the builder. These gifts are not signet coins.
+      </p>
+    </div>
+  </aside>`;
+  }
   return `<aside class="signet-banner" aria-label="Signet test network">
     <div class="wrap-wide signet-banner-inner">
       <p class="signet-banner-text">
@@ -54,6 +63,10 @@ export function signetSiteBannerHtml(): string {
  */
 export function signetPayNoteHtml(kind: "donate" | "fee" | "direct" = "donate"): string {
   if (!isSignet()) return "";
+  if (!signetOnlyMode()) {
+    if (kind === "fee") return "";
+    return `<p class="donate-network-note signet-pay-note" role="status">This Lightning invoice is real bitcoin, not signet.</p>`;
+  }
   const action =
     kind === "fee"
       ? "Pay fees from a <strong>signet</strong> wallet."
@@ -70,6 +83,11 @@ export function signetPayNoteHtml(kind: "donate" | "fee" | "direct" = "donate"):
 /** Short hero / page-header callout (home). */
 export function signetHeroNoteHtml(): string {
   if (!isSignet()) return "";
+  if (!signetOnlyMode()) {
+    return `<p class="signet-hero-note" role="status">
+    Gifts are real Lightning bitcoin, paid to the builder.
+  </p>`;
+  }
   return `<p class="signet-hero-note" role="status">
     Soft launch on <strong>signet</strong> (test network). Use a signet wallet;
     get coins from ${signetFaucetLinksHtml({ className: "signet-faucet-links" })}.

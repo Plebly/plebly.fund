@@ -61,12 +61,25 @@ let onchainPayments = paymentFlag(import.meta.env.VITE_ONCHAIN_PAYMENTS) ?? true
  */
 let lightningPayments = paymentFlag(import.meta.env.VITE_LIGHTNING_PAYMENTS) ?? false;
 
+/**
+ * SIGNET_ONLY. Null until the build or /parameters sets it.
+ * On: signet coins, no real Lightning. Off: real Lightning.
+ */
+let signetOnly = paymentFlag(import.meta.env.VITE_SIGNET_ONLY);
+
 export function onchainPaymentsEnabled(): boolean {
   return onchainPayments;
 }
 
 export function lightningPaymentsEnabled(): boolean {
   return lightningPayments;
+}
+
+/** On: the site is signet and gifts are not real bitcoin. Off: Lightning is real. */
+export function signetOnlyMode(): boolean {
+  if (signetOnly !== null) return signetOnly;
+  if (BITCOIN_NETWORK.toLowerCase() !== "signet") return false;
+  return !(lightningPaymentsEnabled() && !onchainPaymentsEnabled());
 }
 
 /** A payable listing has to name a Lightning Address while on-chain gifts are off. */
@@ -77,7 +90,14 @@ export function lightningAddressRequired(): boolean {
 export function applyPaymentRails(rails: {
   onchain_payments_enabled?: boolean;
   lightning_payments_enabled?: boolean;
+  signet_only?: boolean;
 }): void {
+  if (typeof rails.signet_only === "boolean") {
+    signetOnly = rails.signet_only;
+    onchainPayments = rails.signet_only;
+    lightningPayments = !rails.signet_only;
+    return;
+  }
   if (typeof rails.onchain_payments_enabled === "boolean") {
     onchainPayments = rails.onchain_payments_enabled;
   }
