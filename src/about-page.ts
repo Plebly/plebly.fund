@@ -6,7 +6,7 @@ import {
   ABOUT_STEPS,
 } from "./generated/about-data";
 import { PLEBLY_GITHUB_URL } from "./icons";
-import { WORKERS_API } from "./config";
+import { WORKERS_API, signetOnlyMode } from "./config";
 import { loadFundingRoute } from "./funding-route";
 import { fetchPublicOrg, type PublicOrg } from "./org-page";
 import { hydrateAvatarSlots } from "./profile-avatars";
@@ -57,8 +57,14 @@ function feesHtml(escrowOn: boolean): string {
     .join("")}</dl>`;
 }
 
-function networkNoteHtml(): string {
+export function aboutNetworkNoteHtml(): string {
   if (ABOUT_BITCOIN_NETWORK !== "signet") return "";
+  if (!signetOnlyMode()) {
+    return `<div class="about-network-badge" role="status">
+    <span class="about-network-badge-dot" aria-hidden="true"></span>
+    <span><strong>Lightning</strong> pays real bitcoin to the builder. These gifts are not signet coins.</span>
+  </div>`;
+  }
   return `<div class="about-network-badge" role="status">
     <span class="about-network-badge-dot" aria-hidden="true"></span>
     <span>
@@ -302,7 +308,7 @@ export async function renderAbout(shell: AboutShell): Promise<void> {
           <a class="btn" href="${projectsHref()}">Browse projects</a>
           <a class="btn ghost" href="${href("/propose")}">Start a project</a>
         </div>
-        ${networkNoteHtml()}
+        ${aboutNetworkNoteHtml()}
       </header>
 
       <section class="about-section" id="how-it-works">

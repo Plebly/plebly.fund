@@ -496,6 +496,8 @@ describe("proposal UI critical render helpers", () => {
       expect(lnOnly).toContain("This Lightning invoice is real bitcoin, not signet.");
       expect(lnOnly).not.toContain("signet wallet");
       expect(lnOnly).not.toContain("On-chain works without an account.");
+      expect(lnOnly).not.toContain("Continue anonymously");
+      expect(lnOnly).toContain("Sign in to pay");
     } finally {
       applyPaymentRails({
         onchain_payments_enabled: true,

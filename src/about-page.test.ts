@@ -1,10 +1,26 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { applyPaymentRails } from "./config";
 import {
+  aboutNetworkNoteHtml,
   aboutTeamMembersHtml,
   bindAboutPage,
   keyholdersHtml,
   publicKeyholderStatus,
 } from "./about-page";
+
+describe("aboutNetworkNoteHtml", () => {
+  it("says the gift is real bitcoin when signet-only is off", () => {
+    applyPaymentRails({ signet_only: false });
+    try {
+      const html = aboutNetworkNoteHtml();
+      expect(html).toContain("real bitcoin");
+      expect(html).not.toContain("test coins only");
+      expect(html).not.toContain("signetfaucet.com");
+    } finally {
+      applyPaymentRails({ signet_only: true });
+    }
+  });
+});
 
 describe("aboutTeamMembersHtml", () => {
   it("links members to Plebly /u profiles", () => {

@@ -202,17 +202,30 @@ function donateEscrowHardLabelHtml(direct = false): string {
 
 function donateCreditStepHtml(signedIn: boolean): string {
   if (!signedIn) {
+    const onchainOn = onchainPaymentsEnabled();
     return `<section class="donate-step" data-donate-step="credit" id="donate-step-credit">
       <div class="donate-panel-head">
-        <h2 class="donate-title" id="donate-modal-title">Get credit for this donation</h2>
-        <p class="donate-lede">Sign in to appear on the funder list and get updates. Amounts stay private unless you opt in.</p>
+        <h2 class="donate-title" id="donate-modal-title">${onchainOn ? "Get credit for this donation" : "Sign in to pay"}</h2>
+        <p class="donate-lede">${
+          onchainOn
+            ? "Sign in to appear on the funder list and get updates. Amounts stay private unless you opt in."
+            : "A Lightning invoice needs an account. The gift is real bitcoin."
+        }</p>
       </div>
       <aside class="donate-credit-advisory" role="note">
-        <p>Anonymous gifts still fund the project. <button type="button" class="donate-credit-signin" id="donate-credit-signin-credit">Sign in now</button> if you want credit — gifts stay anonymous once sent.</p>
+        <p>${
+          onchainOn
+            ? `Anonymous gifts still fund the project. <button type="button" class="donate-credit-signin" id="donate-credit-signin-credit">Sign in now</button> if you want credit — gifts stay anonymous once sent.`
+            : `Sign in to pay the Lightning Address.`
+        }</p>
       </aside>
       <div class="donate-credit-login donate-credit-choices">
         ${loginChoicesHtml(undefined, currentReturnPath())}
-        <button type="button" class="btn ghost donate-credit-anon" id="donate-credit-continue">Continue anonymously</button>
+        ${
+          onchainOn
+            ? `<button type="button" class="btn ghost donate-credit-anon" id="donate-credit-continue">Continue anonymously</button>`
+            : ""
+        }
         <p class="builder-msg" id="donate-credit-login-msg" hidden></p>
       </div>
     </section>`;
@@ -240,6 +253,8 @@ function donatePayStepHtml(
 ): string {
   const endowment = Boolean(opts?.endowment);
   const direct = Boolean(opts?.direct);
+  const creatorLn = String(opts?.creatorLn || "").trim();
+  const onchainOn = onchainPaymentsEnabled();
   // One sign-in note per modal: the anonymous-credit line shows only when no
   // shared-count or refund-route note is on the pay step.
   const noteOpts = { signedIn, shared: Boolean(opts?.shared), direct };
@@ -257,15 +272,17 @@ function donatePayStepHtml(
              <label class="donate-amount-label" for="donate-legal-name">Legal name for tax receipt (optional)</label>
              <input id="donate-legal-name" class="donate-amount" type="text" maxlength="120" autocomplete="name" />
              <p class="muted donate-legal-hint">Private. Used for a receipt after confirmation.</p>`
-          : otherSignInNote
+          : !onchainOn
+            ? `<aside class="donate-credit-advisory" role="note">
+               <p>Sign in to pay the Lightning Address.</p>
+             </aside>`
+            : otherSignInNote
             ? ""
             : `<aside class="donate-credit-advisory" role="note">
                <p>Giving anonymously. <button type="button" class="donate-credit-signin" id="donate-credit-signin">Sign in now</button> if you want credit.</p>
              </aside>`
       }
     </div>`;
-  const creatorLn = String(opts?.creatorLn || "").trim();
-  const onchainOn = onchainPaymentsEnabled();
   const payNote =
     !onchainOn && creatorLn && BITCOIN_NETWORK === "signet"
       ? `<p class="donate-network-note" role="status">This Lightning invoice is real bitcoin, not signet.</p>`
