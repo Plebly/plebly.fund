@@ -1,12 +1,16 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { applyPaymentRails } from "./config";
 import {
+  aboutDonateStepBody,
+  aboutFeesHtml,
+  aboutFlowHtml,
   aboutNetworkNoteHtml,
   aboutTeamMembersHtml,
   bindAboutPage,
   keyholdersHtml,
   publicKeyholderStatus,
 } from "./about-page";
+import { seoForRoute } from "./router";
 
 describe("aboutNetworkNoteHtml", () => {
   it("says the gift is real bitcoin when signet-only is off", () => {
@@ -19,6 +23,44 @@ describe("aboutNetworkNoteHtml", () => {
     } finally {
       applyPaymentRails({ signet_only: true });
     }
+  });
+
+  it("tells donors to pay the Lightning Address when on-chain gifts are off", () => {
+    applyPaymentRails({ signet_only: false });
+    try {
+      expect(aboutDonateStepBody()).toBe("Pay the builder's Lightning Address.");
+      const html = aboutFlowHtml();
+      expect(html).toContain("Pay the builder's Lightning Address.");
+      expect(html).not.toContain("address on the listing");
+      expect(seoForRoute({ name: "propose" }).description).toBe(
+        "Name a Lightning Address. A reviewer posts the draft for public funding.",
+      );
+    } finally {
+      applyPaymentRails({ signet_only: true });
+    }
+  });
+
+  it("keeps the listing address when on-chain gifts are on", () => {
+    applyPaymentRails({ signet_only: true });
+    expect(aboutDonateStepBody()).toBe(
+      "Send Bitcoin to the address on the listing.",
+    );
+    expect(seoForRoute({ name: "propose" }).description).toBe(
+      "Submit a draft on signet. A reviewer posts it for public funding.",
+    );
+    expect(seoForRoute({ name: "propose" }).description).not.toContain(
+      "submission fee",
+    );
+  });
+});
+
+describe("aboutFeesHtml", () => {
+  it("says the listing fee is off when parameters say so", () => {
+    const html = aboutFeesHtml(false, false);
+    expect(html).toContain("Off");
+    expect(html).toContain("A reviewer posts it.");
+    expect(html).not.toContain("Paid when you open");
+    expect(html).not.toContain("non-refundable");
   });
 });
 

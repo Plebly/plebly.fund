@@ -8,7 +8,11 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { liveWorkersApi } from "./live-api.mjs";
-import { withNetworkNotice } from "./llms-network-notice.mjs";
+import {
+  applyFundingCopy,
+  signetOnlyBuild,
+  withNetworkNotice,
+} from "./llms-network-notice.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const out = join(root, "public", "llms.txt");
@@ -65,7 +69,11 @@ ${listings}
 
 - [Home / open projects](${SITE}/): Browse listed projects
 - [About](${SITE}/about): Beliefs, how it works, fees, and network status
-- [Start a project](${SITE}/propose): List a bounty or campaign (login; on-chain fee required)
+- [Start a project](${SITE}/propose): ${
+    signetOnlyBuild()
+      ? "List a bounty or campaign (login; a reviewer posts the draft)"
+      : "List a bounty or campaign (login; name a Lightning Address; a reviewer posts the draft)"
+  }
 - [Funding stats](${SITE}/stats): Public funding and completion totals
 - [Reviewers](${SITE}/reviewers): Reviewer roster and open decisions
 - [Reviewer rules](${SITE}/reviewer-responsibilities): Who can review and how a vote passes
@@ -97,7 +105,7 @@ async function main() {
     `Wrote llms.txt (${projects.length} project link${projects.length === 1 ? "" : "s"}, ${NETWORK})`,
   );
   // llms-full.txt is hand-written; only the network notice is managed here.
-  const full = readFileSync(outFull, "utf8");
+  const full = applyFundingCopy(readFileSync(outFull, "utf8"), signetOnlyBuild());
   writeFileSync(outFull, withNetworkNotice(full, NETWORK, "full"));
   console.log(`Wrote llms-full.txt (${NETWORK})`);
 }

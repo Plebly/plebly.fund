@@ -13,7 +13,7 @@ Plebly funds Bitcoin work in public. New listings pay the builder. Plebly's serv
 ## How it works
 
 1. **List:** A bounty for builders or a campaign for a cause.
-2. **Donate:** Send Bitcoin to the address on the listing.
+2. **Donate:** Pay the builder's Lightning Address.
 3. **Build or receive:** Builders apply, or the organizer receives.
 4. **Pay:** Donors pay the builder.
 

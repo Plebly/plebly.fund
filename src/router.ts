@@ -1,3 +1,4 @@
+import { signetOnlyMode } from "./config";
 import { escrowListingsOn, siteDescription } from "./funding-route";
 import type { Route } from "./types";
 import { proposalRepoPath, proposalSlug, proposalStablePath } from "./util";
@@ -567,8 +568,9 @@ export function seoForRoute(
     case "propose":
       return {
         title: "Start a project",
-        description:
-          "Propose Bitcoin development or research work, pay the on-chain submission fee, and list it for public funding.",
+        description: signetOnlyMode()
+          ? "Submit a draft on signet. A reviewer posts it for public funding."
+          : "Name a Lightning Address. A reviewer posts the draft for public funding.",
         path: "/propose",
       };
     case "reviewers":

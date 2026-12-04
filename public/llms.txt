@@ -8,7 +8,7 @@ Listings are on the site at https://plebly.fund. A direct payment takes no platf
 
 - [Home / open projects](https://plebly.fund/): Browse listed projects
 - [About](https://plebly.fund/about): Beliefs, how it works, fees, and network status
-- [Start a project](https://plebly.fund/propose): List a bounty or campaign (login; on-chain fee required)
+- [Start a project](https://plebly.fund/propose): List a bounty or campaign (login; name a Lightning Address; a reviewer posts the draft)
 - [Funding stats](https://plebly.fund/stats): Public funding and completion totals
 - [Reviewers](https://plebly.fund/reviewers): Reviewer roster and open decisions
 - [Reviewer rules](https://plebly.fund/reviewer-responsibilities): Who can review and how a vote passes

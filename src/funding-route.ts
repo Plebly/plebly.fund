@@ -13,6 +13,12 @@ export function platformUsesEscrow(route: string | null | undefined): boolean {
 
 let cached: "multisig" | "direct-builder" | null = null;
 let pending: Promise<"multisig" | "direct-builder"> | null = null;
+let listingFee: boolean | null = null;
+
+/** Null until /parameters says whether the listing fee is on. */
+export function listingFeeEnabled(): boolean | null {
+  return listingFee;
+}
 
 export function escrowListingsOn(): boolean {
   return cached === "multisig";
@@ -25,6 +31,7 @@ export function siteDescription(): string {
 export function clearFundingRouteCache(): void {
   cached = null;
   pending = null;
+  listingFee = null;
 }
 
 export async function loadFundingRoute(): Promise<"multisig" | "direct-builder"> {
@@ -40,8 +47,12 @@ export async function loadFundingRoute(): Promise<"multisig" | "direct-builder">
           signet_only?: boolean;
           onchain_payments_enabled?: boolean;
           lightning_payments_enabled?: boolean;
+          listing_fee_enabled?: boolean;
         };
         applyPaymentRails(data);
+        if (typeof data.listing_fee_enabled === "boolean") {
+          listingFee = data.listing_fee_enabled;
+        }
         return data.funding_route === "multisig"
           ? ("multisig" as const)
           : ("direct-builder" as const);

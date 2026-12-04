@@ -6,8 +6,8 @@ import {
   ABOUT_STEPS,
 } from "./generated/about-data";
 import { PLEBLY_GITHUB_URL } from "./icons";
-import { WORKERS_API, signetOnlyMode } from "./config";
-import { loadFundingRoute } from "./funding-route";
+import { WORKERS_API, onchainPaymentsEnabled, signetOnlyMode } from "./config";
+import { listingFeeEnabled, loadFundingRoute } from "./funding-route";
 import { fetchPublicOrg, type PublicOrg } from "./org-page";
 import { hydrateAvatarSlots } from "./profile-avatars";
 import { href, orgHref, profileHref, projectsHref } from "./router";
@@ -25,18 +25,36 @@ export type AboutShell = (inner: string) => string;
 /** Canonical GitHub org login for the platform team roster. */
 export const PLEBLY_ORG_LOGIN = "Plebly";
 
-function flowHtml(): string {
+/** Donors pay the Lightning Address while on-chain gifts are off. */
+export function aboutDonateStepBody(): string {
+  if (!onchainPaymentsEnabled()) return "Pay the builder's Lightning Address.";
+  return "Send Bitcoin to the address on the listing.";
+}
+
+export function aboutFlowHtml(): string {
   if (!ABOUT_STEPS.length) return "";
   return `<ol class="about-flow">${ABOUT_STEPS.map(
     (s, i) => `<li>
       <span class="about-flow-n" aria-hidden="true">${String(i + 1).padStart(2, "0")}</span>
       <span class="about-flow-title">${escapeHtml(s.title)}</span>
-      <span class="about-flow-body">${escapeHtml(s.body)}</span>
+      <span class="about-flow-body">${escapeHtml(s.title === "Donate" ? aboutDonateStepBody() : s.body)}</span>
     </li>`,
   ).join("")}</ol>`;
 }
 
-function feesHtml(escrowOn: boolean): string {
+export function aboutFeesHtml(
+  escrowOn: boolean,
+  listingFee: boolean | null = listingFeeEnabled(),
+): string {
+  if (!escrowOn && listingFee === false) {
+    return `<dl class="about-params about-params-short"><div class="about-param">
+      <dt>Listing fee</dt>
+      <dd>
+        <span class="about-param-value">Off</span>
+        <span class="about-param-hint">A signed-in proposer submits a draft. A reviewer posts it.</span>
+      </dd>
+    </div></dl>`;
+  }
   const want = new Set(
     escrowOn
       ? ["Platform fee", "Submission fee", "Opens for builders"]
@@ -314,7 +332,7 @@ export async function renderAbout(shell: AboutShell): Promise<void> {
       <section class="about-section" id="how-it-works">
         <h2>How it works</h2>
         <p class="about-section-lede">Four steps. Funds stay on Bitcoin. Plebly's server never holds a spending key.</p>
-        ${flowHtml()}
+        ${aboutFlowHtml()}
         <p class="about-section-foot">
           Funders get a window to flag bounty work; reviewers vote only when it's flagged. A listed AI Reviewer, powered by BTCDecoded Intelligence, may analyze a deliverable against its spec. When confident it casts a decisive pass/fail vote; humans take over on escalate. It never releases funds.
           <a href="${href("/reviewer-responsibilities")}">Reviewer rules</a>
@@ -330,7 +348,7 @@ export async function renderAbout(shell: AboutShell): Promise<void> {
       <section class="about-section" id="parameters">
         <h2>Fees</h2>
         <p class="about-section-lede">${feesLede}</p>
-        ${feesHtml(escrowOn)}
+        ${aboutFeesHtml(escrowOn)}
         ${lightning}
       </section>
     </section>

@@ -11,6 +11,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { liveWorkersApi } from "./live-api.mjs";
+import { signetOnlyBuild } from "./llms-network-notice.mjs";
 import {
   isSitemapListing,
   listingIdsFromCatalog,
@@ -29,13 +30,14 @@ const STATIC_ROUTES = [
     path: "/about",
     title: "About Plebly",
     description:
-      "On-chain Bitcoin escrow. Plebly's server holds no keys. Public listings. Published fees.",
+      "New listings pay the builder. Plebly's server holds no keys. Public listings.",
   },
   {
     path: "/propose",
     title: "Start a project",
-    description:
-      "Propose Bitcoin development or research work, pay the on-chain submission fee, and list it for public funding.",
+    description: signetOnlyBuild()
+      ? "Submit a draft on signet. A reviewer posts it for public funding."
+      : "Name a Lightning Address. A reviewer posts the draft for public funding.",
   },
   {
     path: "/stats",
