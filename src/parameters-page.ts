@@ -29,6 +29,7 @@ type ParamsPayload = {
   listing_fee_enabled?: boolean;
   onchain_payments_enabled?: boolean;
   lightning_payments_enabled?: boolean;
+  signet_only?: boolean;
   submission_fee_sats?: number;
   reviewer_reserve_percent?: number;
 };
@@ -94,7 +95,19 @@ export async function renderParameters(shell: ParametersShell): Promise<void> {
               ? "Donors pay the builder's Lightning Address."
               : "A Lightning Address is not accepted."
           }</span></dd>
+        </div>${
+          typeof live.signet_only === "boolean"
+            ? `<div class="about-param">
+          <dt>Signet only</dt>
+          <dd><span class="about-param-value">${live.signet_only ? "On" : "Off"}</span>
+          <span class="about-param-hint">${
+            live.signet_only
+              ? "Gifts are signet coins. Lightning cannot move real bitcoin."
+              : "Gifts are real Lightning bitcoin."
+          }</span></dd>
         </div>`
+            : ""
+        }`
       : "";
   const escrowFees = escrowOn
     ? `<div class="about-param">

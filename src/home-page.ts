@@ -13,7 +13,7 @@ import {
 } from "./builder";
 import { isKnownProposalStatus } from "./types";
 import { isCatalogDonateBlocked } from "./next-action";
-import { CLAIM_FLOOR_SATS, WORKERS_API, isFundableStatus, lightningUiAllowed, mempoolWeb } from "./config";
+import { CLAIM_FLOOR_SATS, WORKERS_API, isFundableStatus, lightningUiAllowed, mempoolWeb, signetOnlyMode } from "./config";
 import { directGiftMeterHtml, sharedEscrowPendingHtml } from "./proposal-funding-bar";
 import { escrowListingsOn } from "./funding-route";
 import { listingPaysBuilder } from "./listing-route";
@@ -101,7 +101,9 @@ type SizeFilter = "all" | "below-floor" | "at-floor" | "overfunded";
 type WindowFilter = "all" | "soon" | "ended";
 
 function networkBadgeHtml(): string {
-  return `<span class="network-badge ${isSignet() ? "network-badge-test" : ""}">${isSignet() ? "Signet · test coins" : "Mainnet"}</span>`;
+  const signet = isSignet();
+  const label = !signet ? "Mainnet" : signetOnlyMode() ? "Signet · test coins" : "Real Lightning";
+  return `<span class="network-badge ${signet && signetOnlyMode() ? "network-badge-test" : ""}">${label}</span>`;
 }
 
 function cardPaysBuilder(p: Proposal): boolean {
@@ -180,7 +182,7 @@ function howItWorksHtml(): string {
       ]
     : [
         { title: "List", body: "a bounty or campaign" },
-        { title: "Name", body: "the builder's address" },
+        { title: "Name", body: signetOnlyMode() ? "the builder's address" : "a Lightning Address" },
         { title: "Pay", body: "the builder" },
       ];
   return `<section class="landing-how landing-how-compact" aria-label="How it works">
@@ -570,7 +572,7 @@ function bottomCtaHtml(): string {
   return `<section class="landing-bottom-cta">
     <div class="wrap-wide landing-bottom-inner">
       <h2>List a project</h2>
-      <p>Pay the on-chain fee and go live.</p>
+      <p>${signetOnlyMode() ? "Submit a draft on signet. A reviewer posts it." : "Name a Lightning Address. A reviewer posts it."}</p>
       <div class="landing-cta-row">
         <a class="btn" href="${href("/propose")}">Start a project</a>
       </div>

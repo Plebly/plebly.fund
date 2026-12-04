@@ -12,7 +12,7 @@ import { fetchAdminMe } from "./admin-me";
 import { renderArchive } from "./archive-page";
 import { renderDonations } from "./donations-page";
 import { renderEndowment } from "./endowment-page";
-import { WORKERS_API, assertParametersNetwork } from "./config";
+import { WORKERS_API, assertParametersNetwork, signetOnlyMode } from "./config";
 
 assertParametersNetwork();
 import { renderGovernance } from "./governance-page";
@@ -158,7 +158,7 @@ function siteFooterHtml(routeName: string): string {
     <div class="wrap-wide footer-inner">
       <div class="footer-brand">
         <a class="footer-brand-name" href="${href("/")}">Plebly</a>
-        <p class="footer-tagline">Bitcoin on-chain. Plebly's server holds no keys.</p>
+        <p class="footer-tagline">${signetOnlyMode() ? "Bitcoin on-chain." : "Lightning to the builder."} Plebly's server holds no keys.</p>
       </div>
       <nav class="footer-nav" aria-label="Site">
         <div class="footer-col">

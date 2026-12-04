@@ -51,6 +51,18 @@ describe("signet helpers", () => {
     }
   });
 
+  it("drops the test-coin warning when real Lightning is on", async () => {
+    vi.stubEnv("VITE_BITCOIN_NETWORK", "signet");
+    vi.stubEnv("VITE_SIGNET_ONLY", "0");
+    const { signetSiteBannerHtml, signetHeroNoteHtml } = await import("./signet");
+    const banner = signetSiteBannerHtml();
+    expect(banner).toContain("real bitcoin");
+    expect(banner).not.toContain("test coins only");
+    expect(banner).not.toContain("have no value");
+    expect(signetHeroNoteHtml()).toContain("real Lightning bitcoin");
+    expect(signetHeroNoteHtml()).not.toContain("signet wallet");
+  });
+
   it("hides signet chrome on mainnet", async () => {
     vi.stubEnv("VITE_BITCOIN_NETWORK", "mainnet");
     const {

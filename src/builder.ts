@@ -173,6 +173,7 @@ export type ClaimParams = {
   listing_fee_enabled?: boolean;
   onchain_payments_enabled?: boolean;
   lightning_payments_enabled?: boolean;
+  signet_only?: boolean;
   submission_fee_sats?: number;
   fee_address: string | null;
   fee_address_mode?: "unique" | "shared";
