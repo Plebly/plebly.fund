@@ -3,7 +3,9 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   LEGACY_LLMS_SIGNET_NOTICES,
+  LLMS_LIGHTNING_NOTICE,
   LLMS_SIGNET_NOTICE,
+  applyFundingCopy,
   withNetworkNotice,
 } from "../scripts/llms-network-notice.mjs";
 
@@ -47,6 +49,26 @@ describe("signet test-network notice", () => {
     // Idempotent across repeated builds.
     expect(withNetworkNotice(outLlms, "signet", "llms")).toBe(outLlms);
     expect(withNetworkNotice(outFull, "signet", "full")).toBe(outFull);
+  });
+
+  it("says gifts are real bitcoin when signet-only is off", () => {
+    vi.stubEnv("VITE_SIGNET_ONLY", "0");
+    const outLlms = withNetworkNotice(llms, "signet", "llms");
+    const outFull = withNetworkNotice(llmsFull, "signet", "full");
+    for (const out of [outLlms, outFull]) {
+      expect(out).toContain(LLMS_LIGHTNING_NOTICE);
+      expect(out).not.toContain("have no value");
+      expect(out).not.toContain(LLMS_SIGNET_NOTICE);
+    }
+    expect(withNetworkNotice(outLlms, "signet", "llms")).toBe(outLlms);
+    expect(withNetworkNotice(outLlms, "mainnet", "llms")).toBe(llms);
+    const funded = applyFundingCopy(llmsFull, false);
+    expect(funded).toContain("pays the builder's Lightning Address");
+    expect(funded).not.toContain("on-chain submission fee");
+    expect(funded).not.toContain("on-chain fee required");
+    const signetFunded = applyFundingCopy(llmsFull, true);
+    expect(signetFunded).toContain("have no value");
+    expect(signetFunded).not.toContain("Lightning Address");
   });
 
   it("does not claim a shared escrow, and replaces an old-notice copy", () => {

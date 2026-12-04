@@ -17,18 +17,18 @@ Plebly (https://plebly.fund) is a public funding platform for Bitcoin developmen
 
 ## How funding works
 
-1. Submit: List a project; pay the exact on-chain submission fee.
-2. Donate: Anyone sends Bitcoin to the builder's address on the listing.
+1. Submit: A signed-in person submits a draft. A reviewer posts it. No listing fee is due.
+2. Donate: Anyone pays the builder's Lightning Address. The on-chain address signs the listing. Donors do not pay that address.
 3. Claim: A builder can apply before anyone pays.
 4. Pay: A direct payment is already with the builder.
 
 ### Lightning
 
-A creator can publish a Lightning Address. Donors pay that address. Plebly does not receive it. The endowment, when Lightning is enabled, uses OpenNode.
+A listing names a Lightning Address. Donors pay that address. Plebly does not receive it.
 
 ### Platform economics (see PARAMETERS.md for authoritative values)
 
-- Submission fee: paid when opening a proposal; exact and non-refundable.
+- Submission fee: off. A signed-in proposer submits a draft. A reviewer posts it. The published amount applies only when the fee is on.
 - Platform fee: not charged on a direct payment.
 - Claim floor: a new listing does not wait for a balance before builders can apply. See parameters.json.
 - Claim window: exclusive period after claim acceptance, with a possible reviewer-approved extension.
