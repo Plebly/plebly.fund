@@ -6,7 +6,7 @@ import {
   endowmentGiveAllowed,
   type EndowmentBalanceView,
 } from "./endowment-balance";
-import { ENDOWMENT_BLURB, ENDOWMENT_HOW_STEPS } from "./endowment-copy";
+import { ENDOWMENT_BLURB, ENDOWMENT_HOW_STEPS, ENDOWMENT_OPEN } from "./endowment-copy";
 import { listListedProposals } from "./github";
 import { bindCardWatches, proposalCardHtml } from "./home-page";
 import { hydrateAvatarSlots } from "./profile-avatars";
@@ -72,12 +72,14 @@ export function heroHtml(opts: {
   configured: boolean;
   balance: EndowmentBalanceView;
 }): string {
-  const give = !opts.loading && opts.configured && endowmentGiveAllowed(opts.balance);
-  const signal = opts.loading
-    ? ""
-    : opts.configured
-      ? endowmentFiguresHtml(opts.balance, { size: "hero" })
-      : "";
+  const give =
+    ENDOWMENT_OPEN && !opts.loading && opts.configured && endowmentGiveAllowed(opts.balance);
+  const signal =
+    !ENDOWMENT_OPEN || opts.loading
+      ? ""
+      : opts.configured
+        ? endowmentFiguresHtml(opts.balance, { size: "hero" })
+        : "";
   const cta = opts.loading
     ? ""
     : give
@@ -256,7 +258,9 @@ export async function renderEndowment(shell: EndowmentShell): Promise<void> {
     );
     // Only an "own" view carries a give address (see endowmentBalanceView).
     const give =
-      view.configured && view.balance.kind === "own" ? view.balance.address : null;
+      ENDOWMENT_OPEN && view.configured && view.balance.kind === "own"
+        ? view.balance.address
+        : null;
     const countLabel =
       funded.length === 1 ? "1 project" : `${funded.length} projects`;
 

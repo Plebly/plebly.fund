@@ -6,6 +6,11 @@ const m = vi.hoisted(() => ({
   bindModal: vi.fn(),
   bindPanel: vi.fn(async () => {}),
 }));
+// These cases cover the Donate gate once the endowment is open.
+vi.mock("./endowment-copy", async (orig) => ({
+  ...(await orig<typeof import("./endowment-copy")>()),
+  ENDOWMENT_OPEN: true,
+}));
 vi.mock("./github", async (orig) => ({ ...(await orig<typeof import("./github")>()), listListedProposals: m.list }));
 vi.mock("./auth", async (orig) => ({ ...(await orig<typeof import("./auth")>()), fetchCurrentUser: m.user }));
 vi.mock("./proposal-ui", async (orig) => ({
