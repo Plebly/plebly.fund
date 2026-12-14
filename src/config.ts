@@ -49,11 +49,10 @@ function paymentFlag(value: string | undefined): boolean | null {
 }
 
 /**
- * On-chain gifts. Unset stays on so tests keep today's donate pane.
- * The live build sets VITE_ONCHAIN_PAYMENTS=0. A fetched /claims/params
- * value replaces this.
+ * On-chain gifts. Unset stays off. The live build sets
+ * VITE_ONCHAIN_PAYMENTS=0. A fetched /claims/params value replaces this.
  */
-let onchainPayments = paymentFlag(import.meta.env.VITE_ONCHAIN_PAYMENTS) ?? true;
+let onchainPayments = paymentFlag(import.meta.env.VITE_ONCHAIN_PAYMENTS) ?? false;
 
 /**
  * Creator Lightning Address. Unset stays off. The live build sets

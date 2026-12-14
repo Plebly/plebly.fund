@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   assertParametersNetwork,
   expectedParametersNetwork,
@@ -79,5 +79,42 @@ describe("isDonateChromeStatus", () => {
     expect(isDonateChromeStatus("claimed")).toBe(true);
     expect(isDonateChromeStatus("in_review")).toBe(true);
     expect(isDonateChromeStatus("completed")).toBe(false);
+  });
+});
+
+describe("payment rail defaults", () => {
+  beforeEach(() => {
+    vi.resetModules();
+  });
+  afterEach(() => {
+    vi.resetModules();
+    vi.unstubAllEnvs();
+  });
+
+  it("unset VITE_ONCHAIN_PAYMENTS keeps on-chain off and the Lightning Address required", async () => {
+    vi.stubEnv("VITE_ONCHAIN_PAYMENTS", undefined);
+    vi.stubEnv("VITE_LIGHTNING_PAYMENTS", "1");
+    vi.stubEnv("VITE_SIGNET_ONLY", undefined);
+    const cfg = await import("./config");
+    expect(cfg.onchainPaymentsEnabled()).toBe(false);
+    expect(cfg.lightningPaymentsEnabled()).toBe(true);
+    expect(cfg.lightningAddressRequired()).toBe(true);
+  });
+
+  it("VITE_ONCHAIN_PAYMENTS=1 turns on-chain on and stops requiring the Lightning Address", async () => {
+    vi.stubEnv("VITE_ONCHAIN_PAYMENTS", "1");
+    vi.stubEnv("VITE_LIGHTNING_PAYMENTS", "1");
+    vi.stubEnv("VITE_SIGNET_ONLY", undefined);
+    const cfg = await import("./config");
+    expect(cfg.onchainPaymentsEnabled()).toBe(true);
+    expect(cfg.lightningAddressRequired()).toBe(false);
+  });
+
+  it("a fetched /parameters value still turns on-chain back on", async () => {
+    vi.stubEnv("VITE_ONCHAIN_PAYMENTS", undefined);
+    const cfg = await import("./config");
+    expect(cfg.onchainPaymentsEnabled()).toBe(false);
+    cfg.applyPaymentRails({ onchain_payments_enabled: true });
+    expect(cfg.onchainPaymentsEnabled()).toBe(true);
   });
 });
