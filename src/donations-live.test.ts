@@ -194,7 +194,7 @@ describe("bindDonationsLive", () => {
       "Live gifts into projects and the endowment.",
     );
     const empty = document.querySelector(".donations-live-empty")!;
-    expect(empty.textContent).toContain("No confirmed gifts yet");
+    expect(empty.textContent).toContain("No gifts yet.");
     const links = [...empty.querySelectorAll("a")].map((a) => a.getAttribute("href"));
     expect(links.some((h) => /\/endowment$/.test(h!))).toBe(true);
     expect(links.some((h) => /#projects$/.test(h!))).toBe(true);
@@ -214,7 +214,7 @@ describe("bindDonationsLive", () => {
       "Live gifts into projects.",
     );
     const empty = document.querySelector(".donations-live-empty")!;
-    expect(empty.textContent).toContain("No confirmed gifts yet");
+    expect(empty.textContent).toContain("No gifts yet.");
     expect(empty.textContent).not.toContain("endowment");
     expect(empty.querySelector('a[href$="/endowment"]')).toBeNull();
     expect(empty.querySelector('a[href$="#projects"]')).not.toBeNull();

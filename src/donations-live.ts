@@ -3,6 +3,7 @@ import {
   donationTargetHtml,
   fetchEndowmentOpen,
   fetchPublicDonations,
+  sinceLightningOnly,
   type PublicDonation,
 } from "./donations-page";
 import { catalogIdKey } from "./github";
@@ -70,7 +71,7 @@ function panelHtml(
         )
         .join("")}</ul>`
     : `<div class="donations-live-empty">
-        <p>No confirmed gifts yet — be the first.</p>
+        <p>No gifts yet.</p>
         <p class="muted">${
           endowmentOpen ? `<a href="${href("/endowment")}">Proposed endowment</a> · ` : ""
         }<a href="${href("/", "", "#projects")}">Fund a project</a></p>
@@ -110,7 +111,10 @@ export async function bindDonationsLive(root: ParentNode): Promise<void> {
         fetchPublicDonations({ limit: LIVE_FETCH_LIMIT, offset: 0 }),
         homeFeedVisibility(),
       ]);
-      const visible = withoutHiddenCompletedDonations(donations, view).slice(
+      const visible = withoutHiddenCompletedDonations(
+        sinceLightningOnly(donations),
+        view,
+      ).slice(
         0,
         LIVE_LIMIT,
       );

@@ -23,7 +23,7 @@ const d = (over: Partial<PublicDonation> = {}): PublicDonation => ({
   target_type: "project",
   target_id: "PLEBLY-2026-003",
   target_label: "Relay hardening",
-  donated_at: "2026-10-07T12:00:00Z",
+  donated_at: "2026-12-10T12:00:00Z",
   anonymous: false,
   donor_display: "alice",
   ...over,
@@ -226,7 +226,7 @@ describe("renderDonations", () => {
   it("shows the empty state when there are no donations", async () => {
     reply({ donations: [], total: 0 });
     await renderDonations(shell);
-    expect(app().querySelector(".empty-state-title")!.textContent).toBe("No confirmed donations yet");
+    expect(app().querySelector(".empty-state-title")!.textContent).toBe("No gifts yet.");
     expect(app().querySelector(".lede")!.textContent).not.toContain("(");
   });
 

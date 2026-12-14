@@ -24,7 +24,7 @@ const row = {
   target_type: "project",
   target_id: "PLEBLY-2026-003",
   target_label: "Relay hardening",
-  donated_at: "2026-10-07T12:00:00Z",
+  donated_at: "2026-12-10T12:00:00Z",
   anonymous: true,
   donor_display: null,
 };
@@ -74,7 +74,7 @@ describe("donations ?page parsing", () => {
     expect(location.search).toBe("?page=3");
     const pager = app().querySelector(".donations-pager")!;
     expect(pager.textContent).toContain("Page 3 of 3");
-    expect(app().textContent).not.toContain("No confirmed donations yet");
+    expect(app().textContent).not.toContain("No gifts yet.");
     expect(app().querySelectorAll(".donations-row")).toHaveLength(1);
   });
 
@@ -83,6 +83,6 @@ describe("donations ?page parsing", () => {
     history.replaceState(null, "", "/donations?page=2");
     await renderDonations((inner) => inner);
     expect(donationCalls()).toHaveLength(1);
-    expect(app().textContent).toContain("No confirmed donations yet");
+    expect(app().textContent).toContain("No gifts yet.");
   });
 });

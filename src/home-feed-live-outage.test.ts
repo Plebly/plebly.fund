@@ -62,7 +62,7 @@ const don = (id: string, target: string): PublicDonation => ({
   target_type: "project",
   target_id: target,
   target_label: ROWS[target]?.title || target,
-  donated_at: "2026-09-28T00:00:00Z",
+  donated_at: "2026-12-10T00:00:00Z",
   anonymous: true,
   donor_display: null,
 });
