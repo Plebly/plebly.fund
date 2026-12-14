@@ -774,7 +774,7 @@ describe("donate markup contract", () => {
     expect(html).toContain('id="donate-legal-name"');
     expect(html).toContain('data-tab="onchain"');
     expect(html).toContain('data-tab="lightning"');
-    expect(html).toContain("on-chain sweep");
+    expect(html).toContain("Paid straight to the builder's Lightning Address.");
     expect(html).toContain("payment id");
     expect(html).toContain('id="donate-ln-login"');
     expect(html).toContain('id="donate-ln-limits"');

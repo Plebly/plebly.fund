@@ -120,7 +120,7 @@ describe("proposal funding description", () => {
         funding_route: "direct-builder",
         escrow_address: ESCROW,
       }),
-    ).toBe("Open Bitcoin project. Donors pay the builder.");
+    ).toBe("Open Bitcoin project. Donors pay the builder's Lightning Address.");
   });
 
   it("keeps the escrow sentence when an address has no stamp", () => {
@@ -147,6 +147,6 @@ describe("proposal funding description", () => {
         funding_route: undefined,
         escrow_address: null,
       }),
-    ).toBe("Open Bitcoin project. Donors pay the builder.");
+    ).toBe("Open Bitcoin project. Donors pay the builder's Lightning Address.");
   });
 });

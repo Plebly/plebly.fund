@@ -5,7 +5,7 @@ export const ENDOWMENT_BLURB =
 export const ENDOWMENT_HOW_STEPS = [
   {
     title: "Donate",
-    body: "Send Bitcoin into the shared pool.",
+    body: "Not open yet. No gifts are accepted.",
   },
   {
     title: "Demand",

@@ -184,7 +184,7 @@ describe("proposal card excerpt", () => {
       false,
       false,
     );
-    expect(html).toContain("Donors pay the builder.");
+    expect(html).toContain("Donors pay the builder's Lightning Address.");
     expect(html).not.toContain("escrow address");
   });
 
@@ -214,7 +214,7 @@ describe("proposal card excerpt", () => {
       false,
       false,
     );
-    expect(html).toContain("Donors pay the builder.");
+    expect(html).toContain("Donors pay the builder's Lightning Address.");
     expect(html).not.toContain("escrow address");
   });
 

@@ -298,8 +298,8 @@ function donatePayStepHtml(
   const lnIntro = creatorLn
     ? "Pay the builder's Lightning Address."
     : endowment
-      ? "Pay now. Lands on-chain after the sweep (0.002 BTC min)."
-      : "Pay now. Counts after the on-chain sweep (0.002 BTC min).";
+      ? "Paid straight to the builder's Lightning Address."
+      : "Paid straight to the builder's Lightning Address.";
   const creditBlock = endowment
     ? ""
     : `<div class="donate-credit-link" id="donate-credit">

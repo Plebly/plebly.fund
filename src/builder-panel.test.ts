@@ -39,7 +39,7 @@ describe("builderPanelHtml proposal types", () => {
       0,
       false,
     );
-    expect(html).toContain("Donors pay this address if you are awarded");
+    expect(html).toContain("Donors pay your Lightning Address if you are awarded");
     expect(html).not.toContain("monthly escrow payout");
     expect(html).not.toMatch(/presigned PSBT/i);
     expect(html).toContain("Open for builders.");
@@ -96,7 +96,7 @@ describe("builderPanelHtml proposal types", () => {
     expect(direct).not.toContain("Bond forfeited");
     expect(direct).not.toContain("refund or payout");
     expect(direct).toContain("I control this on-chain address and can receive");
-    expect(direct).toContain("Donors pay this address if you are awarded");
+    expect(direct).toContain("Donors pay your Lightning Address if you are awarded");
     expect(html).toContain("withdraw before award");
     expect(html).toContain("Claim window expires");
     expect(html).toContain('name="claim_payout_rail"');
