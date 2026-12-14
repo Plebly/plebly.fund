@@ -2,7 +2,13 @@
  * Client-side payout destination checks (bond refund + claim payout).
  * Mirrors workers/src/lib/payout-destination.ts — server remains authoritative.
  */
-import { addressHrp, lightningUiAllowed, networkLabel } from "./config";
+import {
+  addressHrp,
+  lightningPaymentsEnabled,
+  lightningUiAllowed,
+  networkLabel,
+  onchainPaymentsEnabled,
+} from "./config";
 
 export type PayoutRail = "onchain" | "lightning";
 
@@ -42,6 +48,12 @@ export function accountPayoutPlaceholder(): string {
 export function accountPayoutHint(escrowOn = true): string {
   const net = networkLabel();
   const hrp = addressHrp();
+  if (!onchainPaymentsEnabled()) {
+    if (lightningPaymentsEnabled()) {
+      return "Your Lightning Address (you@wallet.com). Required to apply to build.";
+    }
+    return "Payouts are paused right now.";
+  }
   if (!escrowOn) {
     if (lightningUiAllowed()) {
       return "Your Lightning Address (you@wallet.com). Required to apply to build.";

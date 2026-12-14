@@ -2158,9 +2158,7 @@ export async function bindDonatePanel(
       panel,
       !onchainPaymentsEnabled()
         ? "This listing has no Lightning Address."
-        : BITCOIN_NETWORK === "signet"
-          ? "Lightning isn’t available on signet. Use Bitcoin on-chain."
-          : "Lightning invoices are unavailable right now. Try again in a few minutes.",
+        : "Lightning invoices are unavailable right now. Try again in a few minutes.",
     );
     return;
   }

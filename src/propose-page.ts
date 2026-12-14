@@ -7,6 +7,7 @@ import {
 import { fetchClaimParams, fetchPayIntent } from "./builder";
 import {
   CLAIM_FLOOR_SATS,
+  addressHrp,
   PROPOSALS_RAW,
   SUBMISSION_FEE_SATS,
   WORKERS_API,
@@ -1869,7 +1870,7 @@ export async function renderPropose(ctx: ShellContext): Promise<void> {
               payInput,
               onchainPaymentsEnabled()
                 ? `Enter an on-chain ${bitcoinNetworkLabel()} address. Donors pay it.`
-                : "Enter a bc1… address you control. It only signs this listing. Gifts go to your Lightning Address.",
+                : `Enter a ${addressHrp()}… address you control. It only signs this listing. Gifts go to your Lightning Address.`,
             ) || payInput,
           );
           return;
