@@ -33,4 +33,4 @@ Allow: /
 
 # Static Pages sitemap (regenerated on deploy) + live Worker sitemap with /p/{id}
 Sitemap: https://plebly.fund/sitemap.xml
-Sitemap: https://plebly-api.securesovereigns.workers.dev/sitemap.xml
+Sitemap: https://api.plebly.fund/sitemap.xml

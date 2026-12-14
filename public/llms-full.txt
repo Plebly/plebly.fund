@@ -46,7 +46,7 @@ A listing names a Lightning Address. Donors pay that address. Plebly does not re
 - llms.txt: https://plebly.fund/llms.txt
 - Sitemap: https://plebly.fund/sitemap.xml
 - PARAMETERS.md: https://github.com/Plebly/proposals/blob/main/PARAMETERS.md
-- Workers API (runtime): https://plebly-api.securesovereigns.workers.dev
+- Workers API (runtime): https://api.plebly.fund
 
 ## Trust notes
 
