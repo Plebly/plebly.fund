@@ -918,7 +918,7 @@ export async function renderAccount(
     if (!items.length) {
       el.innerHTML = `<div class="empty-state"><div class="empty-state-inner">
         <p class="empty-state-title">No receipts yet</p>
-        <p class="empty-state-body">Signed-in donations get a private acknowledgment after on-chain confirmation.</p>
+        <p class="empty-state-body">Signed-in donations get a private acknowledgment after the Lightning payment settles.</p>
       </div></div>`;
       return;
     }

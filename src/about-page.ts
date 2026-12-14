@@ -77,12 +77,8 @@ export function aboutFeesHtml(
 
 export function aboutNetworkNoteHtml(): string {
   if (ABOUT_BITCOIN_NETWORK !== "signet") return "";
-  if (!signetOnlyMode()) {
-    return `<div class="about-network-badge" role="status">
-    <span class="about-network-badge-dot" aria-hidden="true"></span>
-    <span><strong>Lightning</strong> pays real bitcoin to the builder. These gifts are not signet coins.</span>
-  </div>`;
-  }
+  // The site banner already says this, so About does not repeat it.
+  if (!signetOnlyMode()) return "";
   return `<div class="about-network-badge" role="status">
     <span class="about-network-badge-dot" aria-hidden="true"></span>
     <span>
@@ -331,7 +327,7 @@ export async function renderAbout(shell: AboutShell): Promise<void> {
 
       <section class="about-section" id="how-it-works">
         <h2>How it works</h2>
-        <p class="about-section-lede">Four steps. Funds stay on Bitcoin. Plebly's server never holds a spending key.</p>
+        <p class="about-section-lede">Four steps. Gifts are Lightning payments to the builder. Plebly's server never holds a spending key.</p>
         ${aboutFlowHtml()}
         <p class="about-section-foot">
           Funders get a window to flag bounty work; reviewers vote only when it's flagged. A listed AI Reviewer, powered by BTCDecoded Intelligence, may analyze a deliverable against its spec. When confident it casts a decisive pass/fail vote; humans take over on escalate. It never releases funds.

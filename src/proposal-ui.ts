@@ -291,12 +291,12 @@ function donatePayStepHtml(
     return `<section class="donate-step" data-donate-step="pay" id="donate-step-pay">
       <div class="donate-panel-head">
         <h2 class="donate-title" id="donate-pay-title">Donate</h2>
-        <p class="donate-lede">On-chain payments are off, and this listing has no Lightning Address.</p>
+        <p class="donate-lede">This project can't take gifts yet. The builder hasn't added a Lightning Address.</p>
       </div>
     </section>`;
   }
   const lnIntro = creatorLn
-    ? "Pay the creator's Lightning Address."
+    ? "Pay the builder's Lightning Address."
     : endowment
       ? "Pay now. Lands on-chain after the sweep (0.002 BTC min)."
       : "Pay now. Counts after the on-chain sweep (0.002 BTC min).";
@@ -429,7 +429,7 @@ function donatePayStepHtml(
             <p class="donate-credit-seen">${direct ? "Save this payment id:" : "Save this payment id for refunds:"}</p>
             <code class="donate-address mono" id="donate-ln-swap-id"></code>
             <div class="donate-actions">
-              <button type="button" class="btn" id="donate-ln-copy-swap">Copy swap id</button>
+              <button type="button" class="btn" id="donate-ln-copy-swap">Copy payment id</button>
             </div>
           </div>
           <button type="button" class="btn ghost donate-ln-new" id="donate-ln-new" hidden>New Lightning invoice</button>
@@ -2029,7 +2029,7 @@ function bindCreatorLightning(
   if (loginEl) loginEl.hidden = !guest;
   if (feeEl) {
     feeEl.hidden = false;
-    feeEl.textContent = "Paid to the creator's Lightning Address.";
+    feeEl.textContent = "Real bitcoin, sent straight to the builder's Lightning Address. The payment is final.";
   }
   if (createBtn && guest) {
     createBtn.disabled = true;
@@ -2148,7 +2148,7 @@ export async function bindDonatePanel(
   if (!endowment && !normalized.proposalPath) {
     setLightningUnavailable(
       panel,
-      "Lightning needs a listed project path. Use on-chain for now.",
+      "Lightning needs a listed project.",
     );
     return;
   }
@@ -2160,7 +2160,7 @@ export async function bindDonatePanel(
         ? "This listing has no Lightning Address."
         : BITCOIN_NETWORK === "signet"
           ? "Lightning isn’t available on signet. Use Bitcoin on-chain."
-          : "Lightning isn’t available right now. Use Bitcoin on-chain.",
+          : "Lightning invoices are unavailable right now. Try again in a few minutes.",
     );
     return;
   }
@@ -2170,7 +2170,7 @@ export async function bindDonatePanel(
     setLightningUnavailable(
       panel,
       status.reason ||
-        "Lightning invoices are unavailable right now. Use Bitcoin on-chain.",
+        "Lightning invoices are unavailable right now. Try again in a few minutes.",
     );
     return;
   }

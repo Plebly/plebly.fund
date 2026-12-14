@@ -516,7 +516,7 @@ describe("proposal UI critical render helpers", () => {
     } as Proposal);
     expect(withLn).toContain('id="donate-rail-lightning"');
     expect(withLn).toContain("builder@wallets.example");
-    expect(withLn).toContain("Pay the creator's Lightning Address");
+    expect(withLn).toContain("Pay the builder's Lightning Address");
     expect(withLn).toContain("data-creator-ln");
     document.body.innerHTML = withLn;
     await bindDonatePanel(document, {

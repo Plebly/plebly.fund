@@ -53,7 +53,7 @@ export const PROPOSE_WIZARD_STEPS: ProposeWizardStep[] = [
     label: "Review",
     short: "5",
     title: "Review & submit",
-    lede: "Check the draft, then pay the fee.",
+    lede: "Check the draft, then submit it. A reviewer posts it.",
   },
 ];
 
