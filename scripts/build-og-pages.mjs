@@ -185,7 +185,7 @@ function replaceShell(html, attrs) {
         }
       </main>
       <footer class="boot-footer">
-        <p>Bitcoin on-chain. Plebly's server holds no keys.</p>
+        <p>Lightning to the builder. Plebly's server holds no keys.</p>
         <nav aria-label="Footer">
           <a href="/">Projects</a>
           <a href="/propose">Start a project</a>
