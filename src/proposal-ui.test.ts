@@ -615,6 +615,68 @@ describe("proposal UI critical render helpers", () => {
     vi.unstubAllGlobals();
   });
 
+  it("wires Lightning presets, guards re-binds, and removes check button after confirmation", async () => {
+    document.body.innerHTML = donatePanelHtml({
+      id: "p",
+      title: "P",
+      funding_route: "direct-builder",
+      pay_to_address: "tb1qbuilder",
+      pay_to_verified: true,
+      lightning_address: "builder@wallets.example",
+      status: "claimed",
+    } as Proposal, { signedIn: true });
+    let invoiceCalls = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_input: RequestInfo | URL) => {
+        const url = String(_input);
+        if (url.endsWith("/lightning/creator/invoice")) {
+          invoiceCalls += 1;
+          return Response.json({
+            ok: true,
+            bolt11: "lnbc1u1example",
+            invoice_amount_sats: 10000,
+            lightning_address: "builder@wallets.example",
+            hold_id: "hold-2",
+          });
+        }
+        if (url.endsWith("/lightning/creator/confirm")) {
+          return Response.json({ ok: true, paid: true, amount_sats: 10000 });
+        }
+        return new Response("missing", { status: 404 });
+      }),
+    );
+    const opts = {
+      address: "tb1qbuilder",
+      proposalId: "p",
+      proposalPath: "proposals/listed/p.md",
+      signedIn: true,
+      direct: true,
+    };
+    await bindDonatePanel(document, opts);
+    await bindDonatePanel(document, opts);
+
+    const preset = document.querySelector<HTMLButtonElement>('.donate-preset[data-rail="ln"]');
+    expect(preset).toBeTruthy();
+    preset!.click();
+    const amount = document.querySelector<HTMLInputElement>("#donate-ln-amount");
+    expect(amount?.value).toBe(preset!.dataset.sats);
+    expect(preset!.classList.contains("active")).toBe(true);
+
+    document.querySelector<HTMLButtonElement>("#donate-ln-create")?.click();
+    await vi.waitFor(() => {
+      expect(document.querySelector(".donate-ln-check")).toBeTruthy();
+    });
+    expect(invoiceCalls).toBe(1);
+
+    document.querySelector<HTMLButtonElement>(".donate-ln-check")?.click();
+    await vi.waitFor(() => {
+      expect(document.querySelector("#donate-ln-status")?.textContent).toBe("Payment confirmed.");
+    });
+    expect(document.querySelector(".donate-ln-check")).toBeNull();
+    vi.unstubAllGlobals();
+  });
+
   it("does not mount a direct pay-to from the pane options alone", async () => {
     const pay = "tb1qw508d6qejxtdg4y5r3zarvary0c5xw7kxpjzsx";
     const path = "proposals/listed/PLEBLY-1.md";

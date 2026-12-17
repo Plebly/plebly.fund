@@ -2035,6 +2035,22 @@ function bindCreatorLightning(
     createBtn.disabled = true;
     createBtn.textContent = "Sign in to invoice";
   }
+  // Re-binds (every Donate open calls bindDonatePanel) must not stack listeners.
+  if (panel.hasAttribute("data-creator-ln-bound")) {
+    void address;
+    return;
+  }
+  panel.setAttribute("data-creator-ln-bound", "1");
+  panel.querySelectorAll<HTMLButtonElement>('.donate-preset[data-rail="ln"]').forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const raw = btn.dataset.sats ?? "";
+      panel
+        .querySelectorAll('.donate-preset[data-rail="ln"]')
+        .forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      if (amountInput && raw) amountInput.value = raw;
+    });
+  });
   const setError = (msg: string | null) => {
     if (!errorEl) return;
     errorEl.hidden = !msg;
@@ -2085,18 +2101,21 @@ function bindCreatorLightning(
         check.textContent = "I paid — check";
         check.addEventListener("click", async () => {
           check.disabled = true;
+          let confirmed = false;
           try {
             const prefs = activeCreditPreferences(panel);
             const result = await confirmCreatorLightning(invoice.hold_id || "", {
               anonymous: prefs.anonymous || !prefs.public_credit,
             });
-            statusEl.textContent = result.paid
+            confirmed = Boolean(result.paid);
+            statusEl.textContent = confirmed
               ? "Payment confirmed."
               : "Not confirmed yet. Pay the invoice, then check again.";
+            if (confirmed) check.remove();
           } catch (e) {
             statusEl.textContent = (e as Error).message;
           } finally {
-            check.disabled = false;
+            if (!confirmed) check.disabled = false;
           }
         });
         statusEl.after(check);
