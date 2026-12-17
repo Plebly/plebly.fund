@@ -268,10 +268,14 @@ function donatePayStepHtml(
       ${
         signedIn
           ? `<p class="donate-credit-summary muted" id="donate-credit-summary" hidden></p>
-             <button type="button" class="donate-credit-edit" id="donate-credit-edit">Change credit preferences</button>
+             <button type="button" class="donate-credit-edit" id="donate-credit-edit">Change credit preferences</button>${
+               !onchainOn && direct
+                 ? ""
+                 : `
              <label class="donate-amount-label" for="donate-legal-name">Legal name for tax receipt (optional)</label>
              <input id="donate-legal-name" class="donate-amount" type="text" maxlength="120" autocomplete="name" />
              <p class="muted donate-legal-hint">Private. Used for a receipt after confirmation.</p>`
+             }`
           : !onchainOn
             ? `<aside class="donate-credit-advisory" role="note">
                <p>Sign in to pay the Lightning Address.</p>
@@ -2021,6 +2025,8 @@ function bindCreatorLightning(
   const qrImg = panel.querySelector<HTMLImageElement>("#donate-ln-qr");
   const bolt11El = panel.querySelector<HTMLElement>("#donate-ln-bolt11");
   const copyBtn = panel.querySelector<HTMLButtonElement>("#donate-ln-copy");
+  const weblnBtn = panel.querySelector<HTMLButtonElement>("#donate-ln-webln");
+  const amountEcho = panel.querySelector<HTMLElement>("#donate-ln-amount-echo");
   const statusEl = panel.querySelector<HTMLElement>("#donate-ln-status");
   const errorEl = panel.querySelector<HTMLElement>("#donate-ln-error");
   const feeEl = panel.querySelector<HTMLElement>("#donate-ln-fee");
@@ -2073,8 +2079,19 @@ function bindCreatorLightning(
         proposal_id: opts.proposalId,
         amount_sats: amount,
       });
+      panel.querySelectorAll(".donate-ln-check").forEach((el) => el.remove());
       if (invoiceWrap) invoiceWrap.hidden = false;
-      if (bolt11El) bolt11El.textContent = invoice.bolt11;
+      if (bolt11El) {
+        bolt11El.textContent = invoice.bolt11;
+        bolt11El.title = invoice.bolt11;
+      }
+      if (amountEcho && invoice.invoice_amount_sats > 0) {
+        amountEcho.hidden = false;
+        amountEcho.textContent = `Invoice for ${formatSats(invoice.invoice_amount_sats)}.`;
+      }
+      if (weblnBtn) {
+        weblnBtn.hidden = !(window as Window & { webln?: unknown }).webln;
+      }
       if (qrImg) {
         try {
           const uri = `lightning:${invoice.bolt11.trim()}`;
@@ -2131,8 +2148,26 @@ function bindCreatorLightning(
     if (!text) return;
     try {
       await navigator.clipboard.writeText(text);
+      const prev = copyBtn.textContent;
+      copyBtn.textContent = "Copied";
+      setTimeout(() => {
+        copyBtn.textContent = prev;
+      }, 1400);
     } catch {
       /* ignore */
+    }
+  });
+  weblnBtn?.addEventListener("click", async () => {
+    const bolt11 = bolt11El?.textContent?.trim();
+    if (!bolt11) return;
+    setError(null);
+    try {
+      await weblnPay(bolt11);
+      if (statusEl) {
+        statusEl.textContent = "Payment sent. Check the payment to confirm.";
+      }
+    } catch (e) {
+      setError((e as Error).message || "WebLN payment failed");
     }
   });
   void address;

@@ -616,6 +616,7 @@ describe("proposal UI critical render helpers", () => {
   });
 
   it("wires Lightning presets, guards re-binds, and removes check button after confirmation", async () => {
+    applyPaymentRails({ onchain_payments_enabled: false, lightning_payments_enabled: true });
     document.body.innerHTML = donatePanelHtml({
       id: "p",
       title: "P",
@@ -663,17 +664,20 @@ describe("proposal UI critical render helpers", () => {
     expect(amount?.value).toBe(preset!.dataset.sats);
     expect(preset!.classList.contains("active")).toBe(true);
 
+    expect(document.querySelector("#donate-legal-name")).toBeNull();
     document.querySelector<HTMLButtonElement>("#donate-ln-create")?.click();
     await vi.waitFor(() => {
       expect(document.querySelector(".donate-ln-check")).toBeTruthy();
     });
     expect(invoiceCalls).toBe(1);
+    expect(document.querySelector("#donate-ln-amount-echo")?.textContent).toContain("10,000");
 
     document.querySelector<HTMLButtonElement>(".donate-ln-check")?.click();
     await vi.waitFor(() => {
       expect(document.querySelector("#donate-ln-status")?.textContent).toBe("Payment confirmed.");
     });
     expect(document.querySelector(".donate-ln-check")).toBeNull();
+    applyPaymentRails({ onchain_payments_enabled: true, lightning_payments_enabled: true });
     vi.unstubAllGlobals();
   });
 
