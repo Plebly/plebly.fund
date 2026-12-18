@@ -83,6 +83,11 @@ ${listings}
 
 ${projectLines.join("\n")}
 
+## For agents
+
+- [OpenAPI spec](https://api.plebly.fund/openapi.json): Read-only JSON description of the public bounty endpoints
+- [MCP endpoint](https://api.plebly.fund/mcp): Read-only MCP server (Streamable HTTP, POST) for listing and reading open bounties. No key needed
+
 ## Protocol (published rules)
 
 - [PARAMETERS.md](https://github.com/Plebly/proposals/blob/main/PARAMETERS.md): Fees, claim floor, windows
