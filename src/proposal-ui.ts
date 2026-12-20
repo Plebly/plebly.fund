@@ -292,7 +292,7 @@ function donatePayStepHtml(
       ? `<p class="donate-network-note" role="status">This Lightning invoice is real bitcoin, not signet.</p>`
       : networkNote;
   if (!onchainOn && !creatorLn) {
-    return `<section class="donate-step" data-donate-step="pay" id="donate-step-pay">
+    return `<section class="donate-step" data-donate-step="pay" id="donate-step-pay" hidden>
       <div class="donate-panel-head">
         <h2 class="donate-title" id="donate-pay-title">Donate</h2>
         <p class="donate-lede">This project can't take gifts yet. The builder hasn't added a Lightning Address.</p>
