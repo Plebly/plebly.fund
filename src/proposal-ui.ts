@@ -268,10 +268,14 @@ function donatePayStepHtml(
       ${
         signedIn
           ? `<p class="donate-credit-summary muted" id="donate-credit-summary" hidden></p>
-             <button type="button" class="donate-credit-edit" id="donate-credit-edit">Change credit preferences</button>
+             <button type="button" class="donate-credit-edit" id="donate-credit-edit">Change credit preferences</button>${
+               !onchainOn && direct
+                 ? ""
+                 : `
              <label class="donate-amount-label" for="donate-legal-name">Legal name for tax receipt (optional)</label>
              <input id="donate-legal-name" class="donate-amount" type="text" maxlength="120" autocomplete="name" />
              <p class="muted donate-legal-hint">Private. Used for a receipt after confirmation.</p>`
+             }`
           : !onchainOn
             ? `<aside class="donate-credit-advisory" role="note">
                <p>Sign in to pay the Lightning Address.</p>
@@ -288,18 +292,18 @@ function donatePayStepHtml(
       ? `<p class="donate-network-note" role="status">This Lightning invoice is real bitcoin, not signet.</p>`
       : networkNote;
   if (!onchainOn && !creatorLn) {
-    return `<section class="donate-step" data-donate-step="pay" id="donate-step-pay">
+    return `<section class="donate-step" data-donate-step="pay" id="donate-step-pay" hidden>
       <div class="donate-panel-head">
         <h2 class="donate-title" id="donate-pay-title">Donate</h2>
-        <p class="donate-lede">On-chain payments are off, and this listing has no Lightning Address.</p>
+        <p class="donate-lede">This project can't take gifts yet. The builder hasn't added a Lightning Address.</p>
       </div>
     </section>`;
   }
   const lnIntro = creatorLn
-    ? "Pay the creator's Lightning Address."
+    ? "Pay the builder's Lightning Address."
     : endowment
-      ? "Pay now. Lands on-chain after the sweep (0.002 BTC min)."
-      : "Pay now. Counts after the on-chain sweep (0.002 BTC min).";
+      ? "Paid straight to the builder's Lightning Address."
+      : "Paid straight to the builder's Lightning Address.";
   const creditBlock = endowment
     ? ""
     : `<div class="donate-credit-link" id="donate-credit">
@@ -429,7 +433,7 @@ function donatePayStepHtml(
             <p class="donate-credit-seen">${direct ? "Save this payment id:" : "Save this payment id for refunds:"}</p>
             <code class="donate-address mono" id="donate-ln-swap-id"></code>
             <div class="donate-actions">
-              <button type="button" class="btn" id="donate-ln-copy-swap">Copy swap id</button>
+              <button type="button" class="btn" id="donate-ln-copy-swap">Copy payment id</button>
             </div>
           </div>
           <button type="button" class="btn ghost donate-ln-new" id="donate-ln-new" hidden>New Lightning invoice</button>
@@ -785,14 +789,15 @@ export function donatePanelHtml(
   opts?: { signedIn?: boolean },
 ): string {
   const direct = listingPaysBuilder(p);
+  const creatorLn = (p.lightning_address || "").trim();
   if (direct && p.pay_to_verified !== true && p.pay_to_address) {
     return `<div class="donate-panel" id="donate"><p class="donate-lede">This pay-to is not shown. The signature does not match this listing.</p></div>`;
   }
-  if (direct && !p.pay_to_address) {
+  if (direct && !p.pay_to_address && !creatorLn) {
     return `<div class="donate-panel" id="donate"><p class="donate-lede">A pay-to address opens when a builder is awarded. Donors pay that builder.</p></div>`;
   }
   const addr = direct ? p.pay_to_address || "" : p.escrow_address || "";
-  if (!addr) return "";
+  if (!addr && !(direct && creatorLn)) return "";
   const signedIn = Boolean(opts?.signedIn);
   const networkNote = signetPayNoteHtml(direct ? "direct" : "donate");
   const presets = donatePresetButtons();
@@ -802,7 +807,7 @@ export function donatePanelHtml(
     ${donatePayStepHtml(addr, networkNote, presets.onchain, presets.ln, signedIn, {
       shared: isSharedEscrow(p, loadedCatalogRows()),
       direct,
-      creatorLn: p.lightning_address || "",
+      creatorLn,
     })}
   </div>`;
 }
@@ -2021,6 +2026,8 @@ function bindCreatorLightning(
   const qrImg = panel.querySelector<HTMLImageElement>("#donate-ln-qr");
   const bolt11El = panel.querySelector<HTMLElement>("#donate-ln-bolt11");
   const copyBtn = panel.querySelector<HTMLButtonElement>("#donate-ln-copy");
+  const weblnBtn = panel.querySelector<HTMLButtonElement>("#donate-ln-webln");
+  const amountEcho = panel.querySelector<HTMLElement>("#donate-ln-amount-echo");
   const statusEl = panel.querySelector<HTMLElement>("#donate-ln-status");
   const errorEl = panel.querySelector<HTMLElement>("#donate-ln-error");
   const feeEl = panel.querySelector<HTMLElement>("#donate-ln-fee");
@@ -2029,12 +2036,28 @@ function bindCreatorLightning(
   if (loginEl) loginEl.hidden = !guest;
   if (feeEl) {
     feeEl.hidden = false;
-    feeEl.textContent = "Paid to the creator's Lightning Address.";
+    feeEl.textContent = "Real bitcoin, sent straight to the builder's Lightning Address. The payment is final.";
   }
   if (createBtn && guest) {
     createBtn.disabled = true;
     createBtn.textContent = "Sign in to invoice";
   }
+  // Re-binds (every Donate open calls bindDonatePanel) must not stack listeners.
+  if (panel.hasAttribute("data-creator-ln-bound")) {
+    void address;
+    return;
+  }
+  panel.setAttribute("data-creator-ln-bound", "1");
+  panel.querySelectorAll<HTMLButtonElement>('.donate-preset[data-rail="ln"]').forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const raw = btn.dataset.sats ?? "";
+      panel
+        .querySelectorAll('.donate-preset[data-rail="ln"]')
+        .forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      if (amountInput && raw) amountInput.value = raw;
+    });
+  });
   const setError = (msg: string | null) => {
     if (!errorEl) return;
     errorEl.hidden = !msg;
@@ -2057,8 +2080,19 @@ function bindCreatorLightning(
         proposal_id: opts.proposalId,
         amount_sats: amount,
       });
+      panel.querySelectorAll(".donate-ln-check").forEach((el) => el.remove());
       if (invoiceWrap) invoiceWrap.hidden = false;
-      if (bolt11El) bolt11El.textContent = invoice.bolt11;
+      if (bolt11El) {
+        bolt11El.textContent = invoice.bolt11;
+        bolt11El.title = invoice.bolt11;
+      }
+      if (amountEcho && invoice.invoice_amount_sats > 0) {
+        amountEcho.hidden = false;
+        amountEcho.textContent = `Invoice for ${formatSats(invoice.invoice_amount_sats)}.`;
+      }
+      if (weblnBtn) {
+        weblnBtn.hidden = !(window as Window & { webln?: unknown }).webln;
+      }
       if (qrImg) {
         try {
           const uri = `lightning:${invoice.bolt11.trim()}`;
@@ -2085,18 +2119,21 @@ function bindCreatorLightning(
         check.textContent = "I paid — check";
         check.addEventListener("click", async () => {
           check.disabled = true;
+          let confirmed = false;
           try {
             const prefs = activeCreditPreferences(panel);
             const result = await confirmCreatorLightning(invoice.hold_id || "", {
               anonymous: prefs.anonymous || !prefs.public_credit,
             });
-            statusEl.textContent = result.paid
+            confirmed = Boolean(result.paid);
+            statusEl.textContent = confirmed
               ? "Payment confirmed."
               : "Not confirmed yet. Pay the invoice, then check again.";
+            if (confirmed) check.remove();
           } catch (e) {
             statusEl.textContent = (e as Error).message;
           } finally {
-            check.disabled = false;
+            if (!confirmed) check.disabled = false;
           }
         });
         statusEl.after(check);
@@ -2112,8 +2149,26 @@ function bindCreatorLightning(
     if (!text) return;
     try {
       await navigator.clipboard.writeText(text);
+      const prev = copyBtn.textContent;
+      copyBtn.textContent = "Copied";
+      setTimeout(() => {
+        copyBtn.textContent = prev;
+      }, 1400);
     } catch {
       /* ignore */
+    }
+  });
+  weblnBtn?.addEventListener("click", async () => {
+    const bolt11 = bolt11El?.textContent?.trim();
+    if (!bolt11) return;
+    setError(null);
+    try {
+      await weblnPay(bolt11);
+      if (statusEl) {
+        statusEl.textContent = "Payment sent. Check the payment to confirm.";
+      }
+    } catch (e) {
+      setError((e as Error).message || "WebLN payment failed");
     }
   });
   void address;
@@ -2148,7 +2203,7 @@ export async function bindDonatePanel(
   if (!endowment && !normalized.proposalPath) {
     setLightningUnavailable(
       panel,
-      "Lightning needs a listed project path. Use on-chain for now.",
+      "Lightning needs a listed project.",
     );
     return;
   }
@@ -2158,9 +2213,7 @@ export async function bindDonatePanel(
       panel,
       !onchainPaymentsEnabled()
         ? "This listing has no Lightning Address."
-        : BITCOIN_NETWORK === "signet"
-          ? "Lightning isn’t available on signet. Use Bitcoin on-chain."
-          : "Lightning isn’t available right now. Use Bitcoin on-chain.",
+        : "Lightning invoices are unavailable right now. Try again in a few minutes.",
     );
     return;
   }
@@ -2170,7 +2223,7 @@ export async function bindDonatePanel(
     setLightningUnavailable(
       panel,
       status.reason ||
-        "Lightning invoices are unavailable right now. Use Bitcoin on-chain.",
+        "Lightning invoices are unavailable right now. Try again in a few minutes.",
     );
     return;
   }

@@ -112,7 +112,7 @@ describe("account payout fail-closed gate", () => {
     expect(accountPayoutHint(false)).toMatch(/apply to build/i);
     expect(accountPayoutHint(false)).not.toMatch(/Refund/i);
     expect(accountPayoutMissingMessage(false)).toBe(
-      "Signet receive address is not set yet — add a tb1… address to use when you apply to build.",
+      "Add a Lightning Address to apply to build.",
     );
     expect(accountPayoutHint()).toMatch(/Lightning not allowed/i);
   });
@@ -121,7 +121,7 @@ describe("account payout fail-closed gate", () => {
     vi.stubEnv("VITE_BITCOIN_NETWORK", "mainnet");
     const { accountPayoutMissingMessage } = await import("./payout-destination");
     expect(accountPayoutMissingMessage(false)).toBe(
-      "Mainnet receive address is not set yet — add a bc1… address to use when you apply to build.",
+      "Add a Lightning Address to apply to build.",
     );
     expect(accountPayoutMissingMessage(true)).toBe(
       "Mainnet receive address is not set yet — add a bc1… address for refunds and claim payouts.",

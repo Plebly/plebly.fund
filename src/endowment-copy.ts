@@ -5,7 +5,7 @@ export const ENDOWMENT_BLURB =
 export const ENDOWMENT_HOW_STEPS = [
   {
     title: "Donate",
-    body: "Send Bitcoin into the shared pool.",
+    body: "Not open yet. No gifts are accepted.",
   },
   {
     title: "Demand",
@@ -16,3 +16,9 @@ export const ENDOWMENT_HOW_STEPS = [
     body: "The pool contributes monthly. Listed here.",
   },
 ] as const;
+
+/**
+ * The endowment is not open yet, so /endowment shows no balances and no Donate
+ * button. Set to true only when it opens.
+ */
+export const ENDOWMENT_OPEN = false;

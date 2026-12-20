@@ -516,7 +516,7 @@ describe("proposal UI critical render helpers", () => {
     } as Proposal);
     expect(withLn).toContain('id="donate-rail-lightning"');
     expect(withLn).toContain("builder@wallets.example");
-    expect(withLn).toContain("Pay the creator's Lightning Address");
+    expect(withLn).toContain("Pay the builder's Lightning Address");
     expect(withLn).toContain("data-creator-ln");
     document.body.innerHTML = withLn;
     await bindDonatePanel(document, {
@@ -612,6 +612,72 @@ describe("proposal UI critical render helpers", () => {
         true,
       );
     });
+    vi.unstubAllGlobals();
+  });
+
+  it("wires Lightning presets, guards re-binds, and removes check button after confirmation", async () => {
+    applyPaymentRails({ onchain_payments_enabled: false, lightning_payments_enabled: true });
+    document.body.innerHTML = donatePanelHtml({
+      id: "p",
+      title: "P",
+      funding_route: "direct-builder",
+      pay_to_address: "tb1qbuilder",
+      pay_to_verified: true,
+      lightning_address: "builder@wallets.example",
+      status: "claimed",
+    } as Proposal, { signedIn: true });
+    let invoiceCalls = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_input: RequestInfo | URL) => {
+        const url = String(_input);
+        if (url.endsWith("/lightning/creator/invoice")) {
+          invoiceCalls += 1;
+          return Response.json({
+            ok: true,
+            bolt11: "lnbc1u1example",
+            invoice_amount_sats: 10000,
+            lightning_address: "builder@wallets.example",
+            hold_id: "hold-2",
+          });
+        }
+        if (url.endsWith("/lightning/creator/confirm")) {
+          return Response.json({ ok: true, paid: true, amount_sats: 10000 });
+        }
+        return new Response("missing", { status: 404 });
+      }),
+    );
+    const opts = {
+      address: "tb1qbuilder",
+      proposalId: "p",
+      proposalPath: "proposals/listed/p.md",
+      signedIn: true,
+      direct: true,
+    };
+    await bindDonatePanel(document, opts);
+    await bindDonatePanel(document, opts);
+
+    const preset = document.querySelector<HTMLButtonElement>('.donate-preset[data-rail="ln"]');
+    expect(preset).toBeTruthy();
+    preset!.click();
+    const amount = document.querySelector<HTMLInputElement>("#donate-ln-amount");
+    expect(amount?.value).toBe(preset!.dataset.sats);
+    expect(preset!.classList.contains("active")).toBe(true);
+
+    expect(document.querySelector("#donate-legal-name")).toBeNull();
+    document.querySelector<HTMLButtonElement>("#donate-ln-create")?.click();
+    await vi.waitFor(() => {
+      expect(document.querySelector(".donate-ln-check")).toBeTruthy();
+    });
+    expect(invoiceCalls).toBe(1);
+    expect(document.querySelector("#donate-ln-amount-echo")?.textContent).toContain("10,000");
+
+    document.querySelector<HTMLButtonElement>(".donate-ln-check")?.click();
+    await vi.waitFor(() => {
+      expect(document.querySelector("#donate-ln-status")?.textContent).toBe("Payment confirmed.");
+    });
+    expect(document.querySelector(".donate-ln-check")).toBeNull();
+    applyPaymentRails({ onchain_payments_enabled: true, lightning_payments_enabled: true });
     vi.unstubAllGlobals();
   });
 
@@ -1470,5 +1536,28 @@ describe("donate balance line", () => {
     const same = donateBalanceStatus(10_000, 12_000, true);
     expect(same).toBe("The builder's balance is now 10,000 sats.");
     expect(same).not.toMatch(/escrow|refund/i);
+  });
+});
+
+describe("donatePanelHtml Lightning-only direct-builder", () => {
+  it("renders the Lightning donate panel when lightning_address is set without pay_to_address", () => {
+    const html = donatePanelHtml(
+      {
+        id: "PLEBLY-LN-1",
+        path: "proposals/listed/PLEBLY-LN-1.md",
+        title: "Lightning Campaign",
+        status: "listed",
+        proposal_type: "direct",
+        funding_route: "direct-builder",
+        pay_to_address: null,
+        lightning_address: "alice@getalby.com",
+        escrow_address: null,
+        milestones: [],
+      } as unknown as Proposal,
+      { signedIn: true },
+    );
+    expect(html).toContain('id="donate"');
+    expect(html).toContain('id="donate-rail-lightning"');
+    expect(html).not.toContain("A pay-to address opens when a builder is awarded.");
   });
 });

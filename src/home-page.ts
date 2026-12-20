@@ -119,7 +119,7 @@ function excerptFromBody(body: string, paysBuilder: boolean, max = 140): string 
     .trim();
   if (!text) {
     return paysBuilder
-      ? "Open project. Donors pay the builder."
+      ? "Open project. Donors pay the builder's Lightning Address."
       : "Open project. Donors pay its escrow address.";
   }
   return text.length > max ? `${text.slice(0, max - 1).trim()}…` : text;

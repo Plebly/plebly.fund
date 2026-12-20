@@ -54,6 +54,13 @@ export function bindMobileNav(root: ParentNode = document): void {
   });
   document.addEventListener("keydown", (ev) => {
     if (ev.key !== "Escape") return;
+    // Close an open Log in (or Ops) disclosure and put focus back on it.
+    const menu = document.querySelector<HTMLDetailsElement>("details.login-menu[open]");
+    if (menu) {
+      menu.removeAttribute("open");
+      menu.querySelector<HTMLElement>("summary")?.focus();
+      return;
+    }
     const openHeader = document.querySelector<HTMLElement>(".site-header.is-nav-open");
     const toggle = openHeader?.querySelector<HTMLButtonElement>(".nav-toggle");
     closeOpenNav();

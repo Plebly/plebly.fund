@@ -2,7 +2,13 @@
  * Client-side payout destination checks (bond refund + claim payout).
  * Mirrors workers/src/lib/payout-destination.ts — server remains authoritative.
  */
-import { addressHrp, lightningUiAllowed, networkLabel } from "./config";
+import {
+  addressHrp,
+  lightningPaymentsEnabled,
+  lightningUiAllowed,
+  networkLabel,
+  onchainPaymentsEnabled,
+} from "./config";
 
 export type PayoutRail = "onchain" | "lightning";
 
@@ -42,9 +48,15 @@ export function accountPayoutPlaceholder(): string {
 export function accountPayoutHint(escrowOn = true): string {
   const net = networkLabel();
   const hrp = addressHrp();
+  if (!onchainPaymentsEnabled()) {
+    if (lightningPaymentsEnabled()) {
+      return "Your Lightning Address (you@wallet.com). Required to apply to build.";
+    }
+    return "Payouts are paused right now.";
+  }
   if (!escrowOn) {
     if (lightningUiAllowed()) {
-      return `Receive address on ${net}: on-chain ${hrp}… or Lightning Address. Used when you apply to build.`;
+      return "Your Lightning Address (you@wallet.com). Required to apply to build.";
     }
     return `Receive address on ${net}: on-chain bech32 starting with ${hrp}… (Lightning not allowed here). Used when you apply to build.`;
   }
@@ -58,10 +70,8 @@ export function accountPayoutHint(escrowOn = true): string {
 export function accountPayoutMissingMessage(escrowOn = true): string {
   const net = networkLabel();
   const hrp = addressHrp();
-  const use =
-    escrowOn
-      ? "for refunds and claim payouts"
-      : "to use when you apply to build";
+  if (!escrowOn) return "Add a Lightning Address to apply to build.";
+  const use = "for refunds and claim payouts";
   return `${net[0]!.toUpperCase()}${net.slice(1)} receive address is not set yet — add a ${hrp}… address ${use}.`;
 }
 

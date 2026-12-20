@@ -7,6 +7,7 @@ import {
 import { fetchClaimParams, fetchPayIntent } from "./builder";
 import {
   CLAIM_FLOOR_SATS,
+  addressHrp,
   PROPOSALS_RAW,
   SUBMISSION_FEE_SATS,
   WORKERS_API,
@@ -362,7 +363,7 @@ export async function renderPropose(ctx: ShellContext): Promise<void> {
     ? "Confirm the amend, then save. Lifecycle fields stay intact."
     : listingFee
       ? `Confirm the draft, then pay the ${feeLabel} submission fee on ${networkLabel}.`
-      : "Confirm the draft, then list it.";
+      : "Confirm the draft, then submit it. A reviewer posts it.";
   const savedDraft = !isEdit && !isBridge ? loadProposeDraft() : null;
 
   app.innerHTML = ctx.shell(`
@@ -501,7 +502,7 @@ export async function renderPropose(ctx: ShellContext): Promise<void> {
               }</span></label>
             </fieldset>
             <fieldset class="field propose-pay-to" data-pay-to hidden>
-              <span>Pay-to address</span>
+              <span>Listing signing address (gifts do not go here)</span>
               <p class="field-hint">${
                 onchainPaymentsEnabled()
                   ? "Donors pay this address. Use an address that no other listing uses."
@@ -1869,7 +1870,7 @@ export async function renderPropose(ctx: ShellContext): Promise<void> {
               payInput,
               onchainPaymentsEnabled()
                 ? `Enter an on-chain ${bitcoinNetworkLabel()} address. Donors pay it.`
-                : `Enter an on-chain ${bitcoinNetworkLabel()} address. It signs the Lightning Address.`,
+                : `Enter a ${addressHrp()}… address you control. It only signs this listing. Gifts go to your Lightning Address.`,
             ) || payInput,
           );
           return;

@@ -206,7 +206,7 @@ export function builderPanelHtml(
   const isDirect = String(p.proposal_type || "bounty") === "direct";
   const directPay = listingPaysBuilder(p);
   const payoutLede = directPay
-    ? "Donors pay this address if you are awarded."
+    ? "Donors pay your Lightning Address if you are awarded."
     : "One destination for bond refunds and, if you win and finish, escrow payout. Not the fee/bond pay address.";
   // Claim-view-first: suppress Donate button at first paint — claim view hasn't loaded yet.
   // The Donate button will be added after claim check passes in bindBuilderPanel.
@@ -1040,7 +1040,7 @@ export async function bindBuilderPanel(
       payoutHint.textContent = orgApply
         ? "Saved on this org application (not your personal Account payout)."
         : bondOff
-          ? "Donors pay this address if you are awarded."
+          ? "Donors pay your Lightning Address if you are awarded."
           : "Claim bond refund and, if you finish, the monthly escrow payout. Not the fee/bond pay address.";
       syncPayoutRailUi();
     }

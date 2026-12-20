@@ -21,6 +21,21 @@ export type PublicDonation = {
 };
 
 const API = () => WORKERS_API.replace(/\/$/, "");
+
+/**
+ * Gifts recorded before Lightning became the only way to pay are not shown.
+ * workers#140 ("Take Lightning gifts and turn on-chain gifts off") merged at
+ * this time. A row with an unreadable date is treated as older.
+ */
+export const LIGHTNING_ONLY_SINCE = "2026-12-03T17:05:52Z";
+
+export function sinceLightningOnly(donations: PublicDonation[]): PublicDonation[] {
+  const cutoff = Date.parse(LIGHTNING_ONLY_SINCE);
+  return donations.filter((d) => {
+    const at = Date.parse(d.donated_at);
+    return Number.isFinite(at) && at >= cutoff;
+  });
+}
 const PAGE_SIZE = 40;
 
 export async function fetchPublicDonations(opts?: {
@@ -247,11 +262,15 @@ export async function renderDonations(shell: DonationsShell): Promise<void> {
     // one-shot ledger mock is not stolen, but still overlap it with the
     // endowment read (and its timeout).
     const catalogP = donationsP.then(() => projectCatalogIds()).catch(() => null);
-    const [{ donations, total }, endowmentOpen, catalogIds] = await Promise.all([
+    const [{ donations: fetched, total: fetchedTotal }, endowmentOpen, catalogIds] = await Promise.all([
       donationsP,
       fetchEndowmentOpen(),
       catalogP,
     ]);
+    const donations = sinceLightningOnly(fetched);
+    // Newest first: a page whose rows were all dropped holds only older gifts,
+    // and so does every later page.
+    const total = donations.length < fetched.length ? offset + donations.length : fetchedTotal;
     const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
     // ?page past the end (e.g. a stale link): go to the last real page instead
     // of "Page 99 of 3" over an empty "No confirmed donations yet".
@@ -262,7 +281,7 @@ export async function renderDonations(shell: DonationsShell): Promise<void> {
     const list = donations.length
       ? `<ul class="donations-list">${donations.map((d) => rowHtml(d, endowmentOpen, catalogIds)).join("")}</ul>`
       : `<div class="empty-state">
-          <p class="empty-state-title">No confirmed donations yet</p>
+          <p class="empty-state-title">No gifts yet.</p>
           <p class="empty-state-body"><a href="${projectsHref()}">Fund a project</a>${
             endowmentOpen ? ` or the <a href="${href("/endowment")}">proposed endowment</a>` : ""
           }.</p>

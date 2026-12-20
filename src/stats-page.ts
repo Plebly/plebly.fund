@@ -189,7 +189,7 @@ function statsBodyHtml(
         "Completed",
         String(stats.completed),
         stats.completed
-          ? `Targets sum to ${formatSats(stats.paidEstimate)} · payouts stay on-chain verifiable`
+          ? `Targets sum to ${formatSats(stats.paidEstimate)} · paid to builders`
           : "Completed work appears here after review",
       )}
       ${supportMetricHtml("Claim completion", rateValue, rateDetail)}

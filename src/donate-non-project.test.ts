@@ -7,6 +7,12 @@
  *
  * Setup mirrors donate-project-race.test.ts.
  */
+// These cases cover the endowment Donate modal once the endowment is open.
+vi.mock("./endowment-copy", async (orig) => ({
+  ...(await orig<typeof import("./endowment-copy")>()),
+  ENDOWMENT_OPEN: true,
+}));
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("qrcode", () => ({

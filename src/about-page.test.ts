@@ -13,11 +13,11 @@ import {
 import { seoForRoute } from "./router";
 
 describe("aboutNetworkNoteHtml", () => {
-  it("says the gift is real bitcoin when signet-only is off", () => {
+  it("leaves the real-bitcoin note to the site banner when signet-only is off", () => {
     applyPaymentRails({ signet_only: false });
     try {
       const html = aboutNetworkNoteHtml();
-      expect(html).toContain("real bitcoin");
+      expect(html).toBe("");
       expect(html).not.toContain("test coins only");
       expect(html).not.toContain("signetfaucet.com");
     } finally {

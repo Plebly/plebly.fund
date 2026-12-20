@@ -93,7 +93,7 @@ export function lightningStatusSentence(
       return { text: "Invoice expired. Create a new Lightning invoice.", kind: "bad" };
     case "failed":
       return {
-        text: opts?.error || "Payment didn’t go through. Try again or use on-chain.",
+        text: opts?.error || "Payment didn’t go through. Try again in a few minutes.",
         kind: "bad",
       };
     default:

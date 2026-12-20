@@ -491,7 +491,7 @@ export function proposalFundingDescription(
   proposal: Pick<Proposal, "funding_route" | "escrow_address">,
 ): string {
   return listingPaysBuilder(proposal)
-    ? "Open Bitcoin project. Donors pay the builder."
+    ? "Open Bitcoin project. Donors pay the builder's Lightning Address."
     : "Open Bitcoin project. Donors pay its escrow address.";
 }
 

@@ -109,7 +109,7 @@ const don = (
   target_type: "project",
   target_id: targetId,
   target_label: label,
-  donated_at: "2026-11-12T00:00:00Z",
+  donated_at: "2026-12-10T00:00:00Z",
   anonymous: false,
   donor_display: "alice",
 });
