@@ -1538,3 +1538,26 @@ describe("donate balance line", () => {
     expect(same).not.toMatch(/escrow|refund/i);
   });
 });
+
+describe("donatePanelHtml Lightning-only direct-builder", () => {
+  it("renders the Lightning donate panel when lightning_address is set without pay_to_address", () => {
+    const html = donatePanelHtml(
+      {
+        id: "PLEBLY-LN-1",
+        path: "proposals/listed/PLEBLY-LN-1.md",
+        title: "Lightning Campaign",
+        status: "listed",
+        proposal_type: "direct",
+        funding_route: "direct-builder",
+        pay_to_address: null,
+        lightning_address: "alice@getalby.com",
+        escrow_address: null,
+        milestones: [],
+      } as unknown as Proposal,
+      { signedIn: true },
+    );
+    expect(html).toContain('id="donate"');
+    expect(html).toContain('id="donate-rail-lightning"');
+    expect(html).not.toContain("A pay-to address opens when a builder is awarded.");
+  });
+});

@@ -789,14 +789,15 @@ export function donatePanelHtml(
   opts?: { signedIn?: boolean },
 ): string {
   const direct = listingPaysBuilder(p);
+  const creatorLn = (p.lightning_address || "").trim();
   if (direct && p.pay_to_verified !== true && p.pay_to_address) {
     return `<div class="donate-panel" id="donate"><p class="donate-lede">This pay-to is not shown. The signature does not match this listing.</p></div>`;
   }
-  if (direct && !p.pay_to_address) {
+  if (direct && !p.pay_to_address && !creatorLn) {
     return `<div class="donate-panel" id="donate"><p class="donate-lede">A pay-to address opens when a builder is awarded. Donors pay that builder.</p></div>`;
   }
   const addr = direct ? p.pay_to_address || "" : p.escrow_address || "";
-  if (!addr) return "";
+  if (!addr && !(direct && creatorLn)) return "";
   const signedIn = Boolean(opts?.signedIn);
   const networkNote = signetPayNoteHtml(direct ? "direct" : "donate");
   const presets = donatePresetButtons();
@@ -806,7 +807,7 @@ export function donatePanelHtml(
     ${donatePayStepHtml(addr, networkNote, presets.onchain, presets.ln, signedIn, {
       shared: isSharedEscrow(p, loadedCatalogRows()),
       direct,
-      creatorLn: p.lightning_address || "",
+      creatorLn,
     })}
   </div>`;
 }
